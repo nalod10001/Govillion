@@ -281,33 +281,8 @@ export default function App() {
   };
 
   const handleNextPrompt = () => {
-    if (currentIndex + 1 < deck.length) {
-      setCurrentIndex((i) => i + 1);
-      setTimeLeft(TIMER_SECONDS);
-      setInputVal('');
-      setHintOpen(false);
-      setRevealedResult(null);
-      setTimeout(() => inputRef.current?.focus(), 80);
-    } else {
-      if (mode === 'daily') {
-        const today = new Date().toISOString().slice(0, 10);
-        const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
-        const nextStreak =
-          dailyStats.lastDate === today
-            ? dailyStats.streak
-            : dailyStats.lastDate === yesterday
-            ? dailyStats.streak + 1
-            : 1;
-        const updated = { lastDate: today, streak: nextStreak, completedToday: true };
-        setDailyStats(updated);
-        localStorage.setItem(STORAGE_DAILY_KEY, JSON.stringify(updated));
-      }
-      setView('summary');
-    }
-  };
-
-
- const totalRarityScore = roundHistory.reduce((acc, r) => acc + r.finalRarity, 0);
+    
+     const totalRarityScore = roundHistory.reduce((acc, r) => acc + r.finalRarity, 0);
   const avgAPScore =
     roundHistory.length > 0
       ? (
@@ -345,7 +320,6 @@ export default function App() {
     setTimeout(() => setCopiedShare(false), 2500);
   };
 
-  // Logbook Stats
   const totalDiscoverable = useMemo(
     () => INITIAL_QUESTIONS.reduce((sum, q) => sum + q.answers.length, 0),
     []
@@ -356,38 +330,31 @@ export default function App() {
   );
 
   const allSubjectsList = useMemo(() => Object.keys(subjectRanks), []);
-
   const currentQuestion = deck[currentIndex];
 
   return (
-    <div className="min-h-screen bg-[#070b14] text-slate-100 flex flex-col selection:bg-amber-400 selection:text-slate-950">
-      {/* Top Navbar */}
-      <header className="border-b border-slate-800/80 bg-[#0a101f]/90 backdrop-blur-md sticky top-0 z-30">
+    <div className="min-h-screen bg-[#070b14] text-slate-100 flex flex-col">
+      <header className="border-b border-slate-800 bg-[#0a101f] sticky top-0 z-30">
         <div className="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
           <button
             onClick={() => setView('home')}
-            className="flex items-center gap-2.5 group text-left"
+            className="flex items-center gap-2.5 text-left"
           >
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-yellow-600 flex items-center justify-center text-slate-950 font-black shadow-lg shadow-amber-500/20 group-hover:scale-105 transition">
+            <div className="w-9 h-9 rounded-xl bg-amber-400 flex items-center justify-center text-slate-950 font-black">
               AP
             </div>
-            <div>
-              <span className="font-extrabold text-xl tracking-tight bg-gradient-to-r from-amber-300 via-yellow-200 to-blue-400 bg-clip-text text-transparent">
-                APillion
-              </span>
-              <span className="hidden sm:inline-block ml-2 text-[11px] uppercase tracking-widest px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-300 border border-blue-500/20">
-                38 Courses
-              </span>
-            </div>
+            <span className="font-extrabold text-xl text-amber-300">
+              APillion
+            </span>
           </button>
 
           <nav className="flex items-center gap-2">
             <button
               onClick={() => setView('home')}
-              className={`px-3.5 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-1.5 ${
-                view === 'home' || view === 'playing' || view === 'summary'
+              className={`px-3.5 py-2 rounded-lg text-sm font-semibold flex items-center gap-1.5 ${
+                view !== 'logbook'
                   ? 'bg-blue-600/20 text-blue-300 border border-blue-500/30'
-                  : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+                  : 'text-slate-400 hover:text-white'
               }`}
             >
               <Play className="w-4 h-4" />
@@ -395,10 +362,10 @@ export default function App() {
             </button>
             <button
               onClick={() => setView('logbook')}
-              className={`px-3.5 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2 ${
+              className={`px-3.5 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 ${
                 view === 'logbook'
                   ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                  : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+                  : 'text-slate-400 hover:text-white'
               }`}
             >
               <BookOpen className="w-4 h-4 text-amber-400" />
@@ -411,95 +378,66 @@ export default function App() {
         </div>
       </header>
 
-      {/* Main Content */}
       <main className="flex-1 max-w-5xl w-full mx-auto px-4 py-8">
-        {/* HOME VIEW */}
         {view === 'home' && (
           <div className="space-y-8">
-            <div className="text-center max-w-2xl mx-auto space-y-3 pt-2">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-semibold uppercase tracking-wider">
+            <div className="text-center max-w-2xl mx-auto space-y-3">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-semibold uppercase">
                 <Sparkles className="w-3.5 h-3.5" />
-                Hunt Deep Cuts Across the AP Curriculum
+                38 AP Courses • Rarity 1–100
               </div>
-              <h1 className="text-4xl sm:text-5xl font-black tracking-tight text-white">
-                How obscure is your{' '}
-                <span className="text-amber-400">AP knowledge?</span>
+              <h1 className="text-4xl font-black text-white">
+                How obscure is your <span className="text-amber-400">AP knowledge?</span>
               </h1>
-              <p className="text-slate-400 text-base sm:text-lg">
-                7 prompts per round. Obvious textbook answers earn low points; deep-cut
-                footnotes earn up to <span className="text-amber-300 font-semibold">100 Rarity</span>{' '}
-                and unlock custom subject ranks.
+              <p className="text-slate-400">
+                7 prompts per round. Textbook answers earn low points; deep cuts earn up to 100 Rarity.
               </p>
             </div>
 
-            {/* Game Modes Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {/* 1. Normal Mode */}
-              <div className="rounded-2xl bg-[#0d1526] border border-slate-800 hover:border-blue-500/50 p-6 flex flex-col justify-between transition group">
+              <div className="rounded-2xl bg-[#0d1526] border border-slate-800 p-6 flex flex-col justify-between">
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="p-2.5 rounded-xl bg-blue-500/15 text-blue-400">
-                      <Layers className="w-5 h-5" />
-                    </span>
+                    <Layers className="w-5 h-5 text-blue-400" />
                     <span className="text-xs font-mono text-slate-400">7 PROMPTS • 25S</span>
                   </div>
-                  <h2 className="text-xl font-bold text-white pt-1">
-                    Normal Mode (All-Subject Mix)
-                  </h2>
-                  <p className="text-sm text-slate-400">
-                    A randomized 7-question gauntlet pulling across STEM, History,
-                    Languages, and the Arts.
-                  </p>
+                  <h2 className="text-xl font-bold text-white">Normal Mode (All-Subject Mix)</h2>
+                  <p className="text-sm text-slate-400">Randomized 7-question gauntlet across every AP subject.</p>
                 </div>
                 <button
                   onClick={() => startGame('normal')}
-                  className="mt-6 w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold flex items-center justify-center gap-2 transition shadow-lg shadow-blue-600/20"
+                  className="mt-6 w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold flex items-center justify-center gap-2"
                 >
-                  <Play className="w-4 h-4 fill-current" />
-                  Start All-Subject Gauntlet
+                  <Play className="w-4 h-4" /> Start Gauntlet
                 </button>
               </div>
 
-              {/* 2. Daily Exam Mode */}
-              <div className="rounded-2xl bg-[#0d1526] border border-amber-500/30 hover:border-amber-400/70 p-6 flex flex-col justify-between transition">
+              <div className="rounded-2xl bg-[#0d1526] border border-amber-500/30 p-6 flex flex-col justify-between">
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="p-2.5 rounded-xl bg-amber-500/15 text-amber-400">
-                      <Calendar className="w-5 h-5" />
-                    </span>
-                    <span className="inline-flex items-center gap-1 text-xs font-mono px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300">
-                      <Flame className="w-3.5 h-3.5" />
-                      Streak: {dailyStats.streak}d
+                    <Calendar className="w-5 h-5 text-amber-400" />
+                    <span className="inline-flex items-center gap-1 text-xs font-mono text-amber-300">
+                      <Flame className="w-3.5 h-3.5" /> Streak: {dailyStats.streak}d
                     </span>
                   </div>
-                  <h2 className="text-xl font-bold text-white pt-1">Daily Exam Mode</h2>
-                  <p className="text-sm text-slate-400">
-                    Same seeded 7-question set for every student today. Compare your
-                    rarity grid with friends.
-                  </p>
+                  <h2 className="text-xl font-bold text-white">Daily Exam Mode</h2>
+                  <p className="text-sm text-slate-400">Same seeded 7 questions for everyone today.</p>
                 </div>
                 <button
                   onClick={() => startGame('daily')}
-                  className="mt-6 w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-extrabold flex items-center justify-center gap-2 transition shadow-lg shadow-amber-500/20"
+                  className="mt-6 w-full py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold flex items-center justify-center gap-2"
                 >
-                  <Trophy className="w-4 h-4" />
-                  {dailyStats.completedToday ? 'Replay Today’s Daily Exam' : 'Play Today’s Daily Exam'}
+                  <Trophy className="w-4 h-4" /> Play Daily Exam
                 </button>
               </div>
 
-              {/* 3. Subject Cram Mode */}
-              <div className="rounded-2xl bg-[#0d1526] border border-slate-800 hover:border-blue-500/50 p-6 flex flex-col justify-between space-y-4">
+              <div className="rounded-2xl bg-[#0d1526] border border-slate-800 p-6 flex flex-col justify-between space-y-4">
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="p-2.5 rounded-xl bg-indigo-500/15 text-indigo-400">
-                      <GraduationCap className="w-5 h-5" />
-                    </span>
-                    <span className="text-xs font-mono text-slate-400">TARGETED STUDY</span>
+                    <GraduationCap className="w-5 h-5 text-indigo-400" />
+                    <span className="text-xs font-mono text-slate-400">SUBJECT CRAM</span>
                   </div>
-                  <h2 className="text-xl font-bold text-white pt-1">Subject Cram Mode</h2>
-                  <p className="text-sm text-slate-400">
-                    Focus on an AP category or drill down into a specific course.
-                  </p>
+                  <h2 className="text-xl font-bold text-white">Subject Cram Mode</h2>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
                     <select
                       value={selectedCategory}
@@ -507,65 +445,54 @@ export default function App() {
                         setSelectedCategory(e.target.value as APCategory | 'ALL');
                         setSelectedSubject('ALL');
                       }}
-                      className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-blue-500"
+                      className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200"
                     >
                       <option value="ALL">All Categories</option>
+                      <option value="STEM">STEM</option>
+                      <option value="History & Social Sciences">History & Social Sciences</option>
+                      <option value="English & Languages">English & Languages</option>
+                      <option value="Arts">Arts</option>
+                    </select>
+                    <select
+                      value={selectedSubject}
+                      onChange={(e) => setSelectedSubject(e.target.value)}
+                      className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200"
+                    >
+                      <option value="ALL">Any Subject</option>
+                      {Array.from(new Set(INITIAL_QUESTIONS.map((q) => q.subject))).map((sub) => (
+                        <option key={sub} value={sub}>{sub}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+                <button
+                  onClick={() => startGame('subject')}
+                  className="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-blue-300 border border-blue-500/30 font-bold text-sm"
+                >
+                  Launch Cram Session
+                </button>
+              </div>
+
+              <div className="rounded-2xl bg-[#0d1526] border border-slate-800 p-6 flex flex-col justify-between space-y-4">
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <Filter className="w-5 h-5 text-emerald-400" />
+                    <span className="text-xs font-mono text-slate-400">TIMELINE FILTER</span>
+                  </div>
+                  <h2 className="text-xl font-bold text-white">Era / Exam Year Mode</h2>
+                  <select
+                    value={selectedEra}
+                    onChange={(e) => setSelectedEra(e.target.value as EraTag)}
+                    className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 mt-2"
+                  >
+                    <option value="Pre-1750">Pre-1750</option>
+                    <option value="1750–1900">1750–1900</option>
+                    <option value="1900–Present">1900–Present</option>
+                    <option value="Founding 1955 APs">1955 Founding APs</option>
 Use code with caution.
-STEM
-History & Social Sciences
-English & Languages
-Arts
-
-<select
-value={selectedSubject}
-onChange={(e) => setSelectedSubject(e.target.value)}
-className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-blue-500"
->
-Any Subject in Category
-{Array.from(new Set(INITIAL_QUESTIONS.map((q) => q.subject))).map(
-(sub) => (
-
-{sub}
-
-)
-)}
-
-
-
-<button
-onClick={() => startGame('subject')}
-className="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-blue-300 border border-blue-500/30 font-bold text-sm transition"
->
-Launch Cram Session
-
-{/* 4. Era / Exam Year Mode */}
-
-
-
-
-
-
-TIMELINE FILTER
-
-
-Era / Exam Year Mode
-Filter prompts by historical period or the original 1955 founding AP
-exams.
-<select
-value={selectedEra}
-onChange={(e) => setSelectedEra(e.target.value as EraTag)}
-className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-blue-500"
->
-Pre-1750 (Early Modern & Classical)
-1750–1900 (Revolutions & Industrial Age)
-1900–Present (Modern Era)
-1955 Founding AP Subjects
-
-
-
 <button
 onClick={() => startGame('era')}
-className="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/30 font-bold text-sm transition"
+className="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/30 font-bold text-sm"
 >
 Start Era Challenge
 
@@ -573,33 +500,14 @@ Start Era Challenge
 
 
 )}
-{/* PLAYING VIEW /}
 {view === 'playing' && currentQuestion && (
 
-{/ Progress & Timer Bar */}
 
 
-
-Prompt
-
-
-{currentIndex + 1}/{deck.length}
-
-{deck.map((_, idx) => (
-<div
-key={idx}
-className={h-2 w-6 rounded-full transition-all ${ idx < currentIndex ? 'bg-blue-500' : idx === currentIndex ? 'bg-amber-400 w-8' : 'bg-slate-800' }}
-/>
-))}
-<div
-className={flex items-center gap-1.5 font-mono font-bold text-lg px-3 py-1 rounded-lg ${ timeLeft <= 6 ? 'bg-rose-500/20 text-rose-400 animate-pulse' : 'bg-slate-900 text-blue-300' }}
->
-
-{timeLeft}s
-
-{/* Prompt Card */}
+Prompt {currentIndex + 1}/{deck.length}
 
 
+ {timeLeft}s
 
 {currentQuestion.subject}
 
@@ -621,35 +529,28 @@ ref={inputRef}
 type="text"
 value={inputVal}
 onChange={(e) => setInputVal(e.target.value)}
-placeholder="Type an answer (aim for an obscure deep cut)..."
-className="flex-1 bg-slate-950 border border-slate-700 focus:border-amber-400 rounded-xl px-4 py-3.5 text-white placeholder-slate-500 focus:outline-none text-base"
+placeholder="Type an answer (aim for a deep cut)..."
+className="flex-1 bg-slate-950 border border-slate-700 focus:border-amber-400 rounded-xl px-4 py-3 text-white focus:outline-none"
 />
 
 Submit
-
-{/* Hint Toggle /}
 
 {!hintOpen ? (
 <button
 type="button"
 onClick={() => setHintOpen(true)}
-className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-amber-300 transition"
+className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-amber-300"
 >
 
-💡 Hint (-10 Rarity Score penalty)
+💡 Hint (-10 Rarity penalty)
 
 ) : (
 
-
-
-Hint (-10 pts): {currentQuestion.hint}
-
+Hint: {currentQuestion.hint}
 
 )}
 
-
 ) : (
-/ Answer Reveal Panel */
 
 {revealedResult.matchedAnswer ? (
 
@@ -667,142 +568,79 @@ NEW DISCOVERY!
 
 
 
-AP Score: {revealedResult.apScore}/5
+AP {revealedResult.apScore}/5
 
 
-Rarity: {revealedResult.finalRarity}/100
+Rarity {revealedResult.finalRarity}
 
 
 Rank: {revealedResult.rankTitle}
-{revealedResult.usedHint && ' (Hint -10 applied)'}
+{revealedResult.usedHint ? ' (-10 Hint penalty)' : ''}
 {revealedResult.matchedAnswer.fact}
 ) : (
 
 
 {revealedResult.userAnswer
-? "${revealedResult.userAnswer}" didn't match an accepted syllabus answer.
+? "${revealedResult.userAnswer}" didn't match an accepted answer.
 : 'Time expired!'}
-0 Rarity Points • AP Score: No Credit
+0 Rarity Points
 )}
-{/* Other Valid Answers (Common -> Rarest) */}
 Sample Valid Answers (Common → Deep Cut)
 {[...currentQuestion.answers]
 .sort((a, b) => a.rarity - b.rarity)
 .filter((_, idx) => idx === 0 || idx === 2 || idx === 5 || idx === 7)
-.map((ans) => {
-const isUnlocked =
-!!unlockedMap[${currentQuestion.id}::${ans.canonical}];
-return (
+.map((ans) => (
 
-<span
-className={
-isUnlocked ? 'text-slate-200 font-medium' : 'text-slate-400'
-}
->
 {ans.canonical}
-
-
 {ans.rarity}
 
+))}
 
-);
-})}
+{currentIndex + 1 < deck.length ? 'Next Prompt' : 'View Exam Score Report'}
 
-{currentIndex + 1 < deck.length ? (
-<>
-Next Prompt
-
-</>
-) : (
-<>
-View Final Exam Report
-
-</>
-)}
 
 
 )}
 
 
 )}
-{/* SUMMARY VIEW */}
 {view === 'summary' && (
 
-
-
-
 Exam Score Report
-
 Round Complete!
 Total Rarity Score
-
-
 {totalRarityScore}
-
-
-
-
-Avg AP Rating
-
-
+Average AP Rating
 {avgAPScore} / 5
-
-
-{/* Prompt-by-Prompt Breakdown */}
-
 {roundHistory.map((item, idx) => (
 
-
 {item.question.subject}
-
 {item.matchedAnswer ? item.matchedAnswer.canonical : 'Missed / Timed Out'}
-
-
-
-
 AP {item.apScore}
-
-
 +{item.finalRarity}
 
 
-
 ))}
-{/* Action Buttons */}
-
-
-
 {copiedShare ? 'Copied Emoji Grid!' : 'Share Results'}
 
 <button
 onClick={() => startGame(mode)}
-className="flex-1 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold flex items-center justify-center gap-2 transition"
+className="flex-1 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold flex items-center justify-center gap-2"
 >
-
-Play Another Round
-
+ Play Another Round
 
 
 
 )}
-{/* LOGBOOK ("THE SYLLABUS ARCHIVE") */}
 {view === 'logbook' && (
 
 
 
-
-
 The Syllabus Archive
-Track your discovered terms, custom 5-tier rank ladders, and Rarity 5
-deep cuts across all 38 AP courses.
+Discover answers and climb custom 5-tier rank ladders across all 38 AP courses.
 Discovered:{' '}
 
-{totalUnlocked} / {totalDiscoverable}
-{' '}
-({Math.round((totalUnlocked / Math.max(1, totalDiscoverable)) * 100)}%)
-
-{/* Search & Filter Controls */}
-
+{totalUnlocked}/{totalDiscoverable}
 
 
 <input
@@ -810,9 +648,8 @@ type="text"
 value={logSearch}
 onChange={(e) => setLogSearch(e.target.value)}
 placeholder="Search AP class or unlocked term..."
-className="w-full bg-[#0d1526] border border-slate-800 focus:border-amber-400 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none"
+className="w-full bg-[#0d1526] border border-slate-800 rounded-xl pl-10 pr-4 py-2 text-sm text-white"
 />
-
 
 
 {(
@@ -826,61 +663,38 @@ className="w-full bg-[#0d1526] border border-slate-800 focus:border-amber-400 ro
 <button
 key={key}
 onClick={() => setLogFilter(key)}
-className={px-3 py-2 rounded-lg text-xs font-bold transition ${ logFilter === key ? 'bg-amber-400 text-slate-950' : 'bg-[#0d1526] text-slate-400 hover:text-white border border-slate-800' }}
+className={px-3 py-2 rounded-lg text-xs font-bold ${ logFilter === key ? 'bg-amber-400 text-slate-950' : 'bg-[#0d1526] text-slate-400 border border-slate-800' }}
 >
 {label}
 
 ))}
 
-{/* Subject Accordion List */}
-
 {allSubjectsList
-.filter((sub) =>
-sub.toLowerCase().includes(logSearch.toLowerCase()) ||
-INITIAL_QUESTIONS.some(
-(q) =>
-q.subject === sub &&
-q.answers.some(
-(a) =>
-unlockedMap[${q.id}::${a.canonical}] &&
-a.canonical.toLowerCase().includes(logSearch.toLowerCase())
-)
-)
-)
+.filter((sub) => sub.toLowerCase().includes(logSearch.toLowerCase()))
 .map((subject) => {
-const subQuestions = INITIAL_QUESTIONS.filter(
-(q) => q.subject === subject
-);
-const subTotal = subQuestions.reduce(
-(acc, q) => acc + q.answers.length,
-0
-);
+const subQuestions = INITIAL_QUESTIONS.filter((q) => q.subject === subject);
+const subTotal = subQuestions.reduce((acc, q) => acc + q.answers.length, 0);
 const subUnlocked = subQuestions.reduce(
 (acc, q) =>
-acc +
-q.answers.filter(
-(a) => !!unlockedMap[${q.id}::${a.canonical}]
-).length,
+acc + q.answers.filter((a) => !!unlockedMap[${q.id}::${a.canonical}]).length,
 0
 );
-const pct =
-subTotal > 0 ? Math.round((subUnlocked / subTotal) * 100) : 0;
+const pct = subTotal > 0 ? Math.round((subUnlocked / subTotal) * 100) : 0;
 const ranks = subjectRanks[subject] || [];
 const isOpen = expandedSubject === subject;
 return (
 
 <button
-onClick={() =>
-setExpandedSubject(isOpen ? null : subject)
-}
-className="w-full px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-left hover:bg-slate-800/40 transition"
+onClick={() => setExpandedSubject(isOpen ? null : subject)}
+className="w-full px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-left hover:bg-slate-800/40"
 >
 
 
 {AP_SUBJECT_CATEGORIES[subject]}
 
-
 {subject}
+
+
 
 <div
 className="h-full bg-gradient-to-r from-blue-500 to-amber-400"
@@ -888,19 +702,12 @@ style={{ width: ${pct}% }}
 />
 
 
-{subTotal > 0
-? ${subUnlocked}/${subTotal} (${pct}%)
-: 'Expanding'}
+{subTotal > 0 ? ${subUnlocked}/${subTotal} (${pct}%) : 'Ready'}
 
 
 {isOpen && (
 
-{/* Custom 5-Tier Subject Rank Ladder */}
-
-
 Custom 5-Tier Subject Rank Ladder
-
-
 {ranks.map((r) => (
 
 
@@ -912,18 +719,15 @@ AP {r.tier} ({r.min}–{r.max})
 
 ))}
 
-{/* Prompts & Answer Silhouettes */}
 {subQuestions.length === 0 ? (
-Prompts for {subject} are ready to be added to{' '}
-!
+Prompts for {subject} are ready to be added to src/questionsData.ts!
 ) : (
 subQuestions.map((q) => {
 const filteredAnswers = q.answers
 .slice()
 .sort((a, b) => a.rarity - b.rarity)
 .filter((ans) => {
-const isUnl =
-!!unlockedMap[${q.id}::${ans.canonical}];
+const isUnl = !!unlockedMap[${q.id}::${ans.canonical}];
 if (logFilter === 'unlocked') return isUnl;
 if (logFilter === 'locked') return !isUnl;
 if (logFilter === 'rare5') return ans.rarity >= 91;
@@ -931,14 +735,9 @@ return true;
 });
 if (filteredAnswers.length === 0) return null;
 return (
-
-
 Prompt: {q.prompt}
-
-
 {filteredAnswers.map((ans) => {
-const isUnl =
-!!unlockedMap[${q.id}::${ans.canonical}];
+const isUnl = !!unlockedMap[${q.id}::${ans.canonical}];
 const { apScore, rankTitle } = getRankAndAPScore(
 subject,
 ans.rarity
@@ -950,14 +749,7 @@ return isUnl ? (
 {ans.canonical}
 
 
-
-AP {apScore}
-
-
-{ans.rarity}
-
-
-
+AP {apScore} • {ans.rarity}
 
 {rankTitle}
 {ans.fact}
@@ -985,10 +777,10 @@ AP {apScore} • Locked
 
 
 )}
-{/* Footer Disclaimer */}
-is an unofficial
-student-made study game and is not affiliated with, endorsed by, or
-sponsored by the College Board. AP® is a registered trademark of the
+APillion is an unofficial student-made study game and is not affiliated
+with, endorsed by, or sponsored by the College Board. AP® is a registered trademark of the
 College Board.
+
+
 );
 }
