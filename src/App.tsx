@@ -7,7 +7,7 @@ import {
   EraTag,
   QuestionItem,
   AnswerOption,
-} from './questionsData';
+} from './questionData';
 
 type GameMode = 'normal' | 'daily' | 'subject' | 'era';
 type ViewState = 'home' | 'playing' | 'summary' | 'logbook';
