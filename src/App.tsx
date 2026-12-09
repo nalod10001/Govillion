@@ -126,6 +126,7 @@ export default function App() {
     setTimeout(() => inputRef.current?.focus(), 50);
   };
 
+  
   const submitAnswer = (timedOut = false) => {
     if (revealed) return;
     const q = deck[currentIndex];
@@ -182,6 +183,7 @@ export default function App() {
       setView('summary');
     }
   };
+
   const totalScore = history.reduce((acc, r) => acc + r.finalRarity, 0);
   const avgAP = history.length
     ? (history.reduce((acc, r) => acc + r.apScore, 0) / history.length).toFixed(1)
@@ -206,7 +208,7 @@ export default function App() {
       <header className="border-b border-slate-800 bg-[#0a101f] sticky top-0 z-30">
         <div className="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
           <button onClick={() => setView('home')} className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-amber-400 flex items-center justify-center text-slate-950 font-black">AP</div>
+            <span className="w-9 h-9 rounded-xl bg-amber-400 flex items-center justify-center text-slate-950 font-black">AP</span>
             <span className="font-extrabold text-xl text-amber-300">APillion</span>
           </button>
           <nav className="flex items-center gap-2">
@@ -235,7 +237,7 @@ export default function App() {
       <main className="flex-1 max-w-5xl w-full mx-auto px-4 py-8">
         {view === 'home' && (
           <div className="space-y-8">
-            <div className="text-center max-w-2xl mx-auto space-y-3">
+            <div className="text-center max-w-2xl mx-auto space-y-2">
               <h1 className="text-4xl font-black text-white">
                 How obscure is your <span className="text-amber-400">AP knowledge?</span>
               </h1>
@@ -335,13 +337,7 @@ export default function App() {
 
               {!revealed ? (
                 <div className="space-y-3">
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      submitAnswer(false);
-                    }}
-                    className="flex gap-3"
-                  >
+                  <form onSubmit={(e) => { e.preventDefault(); submitAnswer(false); }} className="flex gap-3">
                     <input
                       ref={inputRef}
                       type="text"
@@ -370,7 +366,7 @@ export default function App() {
                         <span>{revealed.matchedAnswer.canonical}</span>
                         <span className="text-amber-300">AP {revealed.apScore}/5 • +{revealed.finalRarity}</span>
                       </div>
-                      <p className="text-xs font-semibold text-emerald-400">{revealed.rankTitle}</p>
+                      <p className="text-xs text-amber-300">{revealed.rankTitle}</p>
                       <p className="text-sm text-slate-300">{revealed.matchedAnswer.fact}</p>
                     </div>
                   ) : (
@@ -378,20 +374,15 @@ export default function App() {
                       {revealed.userAnswer ? `"${revealed.userAnswer}" didn't match.` : 'Time expired!'} (0 pts)
                     </div>
                   )}
-
                   <div className="grid grid-cols-2 gap-2">
-                    {[...q.answers]
-                      .sort((a, b) => a.rarity - b.rarity)
-                      .filter((_, i) => i === 0 || i === 2 || i === 5 || i === 7)
-                      .map((ans) => (
-                        <div key={ans.canonical} className="flex justify-between px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 text-xs">
-                          <span>{ans.canonical}</span>
-                          <span className="font-mono text-amber-400">{ans.rarity}</span>
-                        </div>
-                      ))}
+                    {[...q.answers].sort((a, b) => a.rarity - b.rarity).filter((_, i) => i === 0 || i === 2 || i === 5 || i === 7).map((ans) => (
+                      <div key={ans.canonical} className="flex justify-between px-3 py-2 rounded-lg bg-slate-900 text-xs">
+                        <span>{ans.canonical}</span>
+                        <span className="text-amber-400 font-mono">{ans.rarity}</span>
+                      </div>
+                    ))}
                   </div>
-
-                  <button onClick={nextPrompt} className="w-full py-3.5 rounded-xl bg-blue-600 text-white font-bold">
+                                    <button onClick={nextPrompt} className="w-full py-3 rounded-xl bg-blue-600 text-white font-bold">
                     {currentIndex + 1 < deck.length ? 'Next Prompt' : 'View Score Report'}
                   </button>
                 </div>
@@ -402,7 +393,7 @@ export default function App() {
 
         {view === 'summary' && (
           <div className="max-w-2xl mx-auto rounded-2xl bg-[#0d1526] border border-slate-800 p-6 space-y-6">
-            <h2 className="text-3xl font-black text-center text-white">Exam Score Report</h2>
+            <h2 className="text-3xl font-black text-center">Exam Score Report</h2>
             <div className="grid grid-cols-2 gap-4 text-center">
               <div className="p-4 rounded-xl bg-slate-900">
                 <p className="text-xs text-slate-400">Total Rarity</p>
@@ -415,7 +406,7 @@ export default function App() {
             </div>
             <div className="space-y-2">
               {history.map((item, i) => (
-                <div key={i} className="flex justify-between px-4 py-3 rounded-xl bg-slate-900 text-sm">
+                <div key={i} className="flex justify-between px-4 py-2 rounded-xl bg-slate-900 text-sm">
                   <span>{item.matchedAnswer ? item.matchedAnswer.canonical : 'Missed'}</span>
                   <span className="font-mono text-amber-300">AP {item.apScore} (+{item.finalRarity})</span>
                 </div>
@@ -434,12 +425,11 @@ export default function App() {
 
         {view === 'logbook' && (
           <div className="space-y-6">
-            <div className="flex justify-between items-end">
-              <h1 className="text-3xl font-black text-white">The Syllabus Archive</h1>
-              <span className="font-mono text-sm text-amber-400">{totalUnlocked}/{totalDiscoverable} Discovered</span>
+            <div className="flex justify-between items-center">
+              <h1 className="text-3xl font-black">The Syllabus Archive</h1>
+              <span className="font-mono text-amber-400">{totalUnlocked}/{totalDiscoverable} Discovered</span>
             </div>
-
-            <div className="flex flex-wrap gap-2">
+            <div className="flex gap-2">
               <input
                 type="text"
                 value={logSearch}
@@ -459,7 +449,6 @@ export default function App() {
                 </button>
               ))}
             </div>
-
             <div className="space-y-3">
               {allSubjects
                 .filter((sub) => sub.toLowerCase().includes(logSearch.toLowerCase()))
@@ -478,8 +467,8 @@ export default function App() {
                         className="w-full px-5 py-4 flex justify-between items-center text-left hover:bg-slate-800/40"
                       >
                         <div>
-                          <span className="text-xs text-blue-400">{AP_SUBJECT_CATEGORIES[sub]}</span>
-                          <h3 className="text-lg font-bold text-white">{sub}</h3>
+                          <p className="text-xs text-blue-400 font-mono">{AP_SUBJECT_CATEGORIES[sub]}</p>
+                          <h3 className="font-bold text-white">{sub}</h3>
                         </div>
                         <span className="font-mono text-xs text-slate-300">{total > 0 ? `${count}/${total}` : 'Ready'}</span>
                       </button>
@@ -490,7 +479,7 @@ export default function App() {
                           ) : (
                             subQs.map((item) => (
                               <div key={item.id} className="space-y-2">
-                                <p className="text-sm font-semibold text-slate-200">{item.prompt}</p>
+                                <p className="text-sm font-semibold">{item.prompt}</p>
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                   {item.answers
                                     .slice()
@@ -513,7 +502,7 @@ export default function App() {
                                           <p className="text-xs text-slate-400 mt-1">{ans.fact}</p>
                                         </div>
                                       ) : (
-                                        <div key={ans.canonical} className="p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs font-mono text-slate-500">
+                                        <div key={ans.canonical} className="p-3 rounded-xl bg-slate-950/60 border border-slate-800 text-xs text-slate-500 font-mono">
                                           ??? — Rarity {ans.rarity}
                                         </div>
                                       );
@@ -538,3 +527,5 @@ export default function App() {
     </div>
   );
 }
+
+
