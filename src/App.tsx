@@ -1,40 +1,32 @@
+tsx
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
-  BookOpen,
-  Clock,
-  Lightbulb,
   Play,
-  Share2,
-  Sparkles,
-  Trophy,
-  Search,
-  CheckCircle2,
-  XCircle,
-  ArrowRight,
-  RotateCcw,
-  Flame,
-  GraduationCap,
-  Layers,
+  BookOpen,
   Calendar,
+  Layers,
+  GraduationCap,
   Filter,
+  Flame,
+  Trophy,
+  Sparkles,
 } from 'lucide-react';
 import {
   INITIAL_QUESTIONS,
-  subjectRanks,
   AP_SUBJECT_CATEGORIES,
-  QuestionPrompt,
-  ValidAnswer,
   APCategory,
   EraTag,
+  QuestionItem,
+  AnswerOption,
 } from './questionsData';
 
-type GameMode = 'normal' | 'era' | 'subject' | 'daily';
+type GameMode = 'normal' | 'daily' | 'subject' | 'era';
 type ViewState = 'home' | 'playing' | 'summary' | 'logbook';
 
 interface RoundResult {
-  question: QuestionPrompt;
+  question: QuestionItem;
   userAnswer: string;
-  matchedAnswer: ValidAnswer | null;
+  matchedAnswer: AnswerOption | null;
   finalRarity: number;
   apScore: number;
   rankTitle: string;
@@ -42,232 +34,184 @@ interface RoundResult {
   isNewDiscovery: boolean;
 }
 
-const ROUND_LENGTH = 7;
-const TIMER_SECONDS = 25;
-const STORAGE_UNLOCKED_KEY = 'apillion_unlocked_v1';
-const STORAGE_DAILY_KEY = 'apillion_daily_v1';
+interface RankTier {
+  tier: number;
+  min: number;
+  max: number;
+  title: string;
+}
 
-// Fuzzy string normalization & Levenshtein distance for typo tolerance
+const DEFAULT_RANKS: RankTier[] = [
+  { tier: 1, min: 1, max: 25, title: 'Freshman Auditor' },
+  { tier: 2, min: 26, max: 50, title: 'Study Hall Regular' },
+  { tier: 3, min: 51, max: 75, title: 'Syllabus Scholar' },
+  { tier: 4, min: 76, max: 90, title: 'Chief Reader' },
+  { tier: 5, min: 91, max: 100, title: '5-Score Legend' },
+];
+
+const SUBJECT_RANKS: Record<string, RankTier[]> = Object.keys(
+  AP_SUBJECT_CATEGORIES
+).reduce((acc, sub) => {
+  acc[sub] = DEFAULT_RANKS;
+  return acc;
+}, {} as Record<string, RankTier[]>);
+
+function getRankAndAPScore(subject: string, rarity: number) {
+  const tiers = SUBJECT_RANKS[subject] || DEFAULT_RANKS;
+  const found =
+    tiers.find((t) => rarity >= t.min && rarity <= t.max) || tiers[0];
+  return { apScore: found.tier, rankTitle: found.title };
+}
+
 function normalizeText(str: string): string {
   return str
     .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-z0-9\s]/g, '')
     .replace(/\s+/g, ' ')
     .trim();
 }
 
-function levenshtein(a: string, b: string): number {
-  const matrix: number[][] = Array.from({ length: a.length + 1 }, () =>
-    Array(b.length + 1).fill(0)
-  );
-  for (let i = 0; i <= a.length; i++) matrix[i][0] = i;
-  for (let j = 0; j <= b.length; j++) matrix[0][j] = j;
-  for (let i = 1; i <= a.length; i++) {
-    for (let j = 1; j <= b.length; j++) {
-      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
-      matrix[i][j] = Math.min(
-        matrix[i - 1][j] + 1,
-        matrix[i][j - 1] + 1,
-        matrix[i - 1][j - 1] + cost
-      );
-    }
-  }
-  return matrix[a.length][b.length];
-}
-
-function findMatchingAnswer(
-  input: string,
-  answers: ValidAnswer[]
-): ValidAnswer | null {
-  const clean = normalizeText(input);
-  if (!clean) return null;
-
-  // Exact match on canonical or alias
-  for (const ans of answers) {
-    const candidates = [ans.canonical, ...ans.aliases].map(normalizeText);
-    if (candidates.includes(clean)) return ans;
-  }
-
-  // Fuzzy match (allow up to 2 typos for longer words, 1 for medium words)
-  for (const ans of answers) {
-    const candidates = [ans.canonical, ...ans.aliases].map(normalizeText);
-    for (const cand of candidates) {
-      if (cand.length < 4) continue;
-      const maxEdits = cand.length >= 8 ? 2 : 1;
-      if (levenshtein(clean, cand) <= maxEdits) return ans;
-    }
-  }
-  return null;
-}
-
-function getRankAndAPScore(subject: string, rarity: number) {
-  const tiers = subjectRanks[subject] || [
-    { tier: 1, min: 1, max: 20, title: 'Syllabus Intro' },
-    { tier: 2, min: 21, max: 45, title: 'Unit Review' },
-    { tier: 3, min: 46, max: 70, title: 'FRQ Analysis' },
-    { tier: 4, min: 71, max: 90, title: 'Synthesis Point' },
-    { tier: 5, min: 91, max: 100, title: 'One in a Chief Reader!' },
-  ];
-  const matchedTier =
-    tiers.find((t) => rarity >= t.min && rarity <= t.max) || tiers[0];
-  return {
-    apScore: matchedTier.tier,
-    rankTitle: matchedTier.title,
-  };
-}
-
-// Seeded PRNG for Daily Exam Mode
-function seededShuffle<T>(items: T[], seedStr: string): T[] {
-  let seed = 0;
-  for (let i = 0; i < seedStr.length; i++) {
-    seed = (seed * 31 + seedStr.charCodeAt(i)) >>> 0;
-  }
-  const arr = [...items];
-  for (let i = arr.length - 1; i > 0; i--) {
-    seed = (seed * 1664525 + 1013904223) >>> 0;
-    const j = seed % (i + 1);
-    [arr[i], arr[j]] = [arr[j], arr[i]];
-  }
-  return arr;
-}
-
 export default function App() {
   const [view, setView] = useState<ViewState>('home');
   const [mode, setMode] = useState<GameMode>('normal');
-  const [selectedEra, setSelectedEra] = useState<EraTag>('1750–1900');
   const [selectedCategory, setSelectedCategory] = useState<APCategory | 'ALL'>('ALL');
   const [selectedSubject, setSelectedSubject] = useState<string>('ALL');
+  const [selectedEra, setSelectedEra] = useState<EraTag>('Pre-1750');
 
-  // Active Game State
-  const [deck, setDeck] = useState<QuestionPrompt[]>([]);
+  const [deck, setDeck] = useState<QuestionItem[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [timeLeft, setTimeLeft] = useState(TIMER_SECONDS);
+  const [timeLeft, setTimeLeft] = useState(25);
   const [inputVal, setInputVal] = useState('');
   const [hintOpen, setHintOpen] = useState(false);
   const [revealedResult, setRevealedResult] = useState<RoundResult | null>(null);
   const [roundHistory, setRoundHistory] = useState<RoundResult[]>([]);
   const [copiedShare, setCopiedShare] = useState(false);
 
-  // Persistent Logbook & Daily Streak State
   const [unlockedMap, setUnlockedMap] = useState<Record<string, boolean>>(() => {
     try {
-      return JSON.parse(localStorage.getItem(STORAGE_UNLOCKED_KEY) || '{}');
+      return JSON.parse(localStorage.getItem('apillion_unlocked') || '{}');
     } catch {
       return {};
     }
   });
 
-  const [dailyStats, setDailyStats] = useState<{
-    lastDate: string;
-    streak: number;
-    completedToday: boolean;
-  }>(() => {
-    const today = new Date().toISOString().slice(0, 10);
+  const [dailyStats, setDailyStats] = useState<{ lastDate: string; streak: number }>(() => {
     try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_DAILY_KEY) || '{}');
-      return {
-        lastDate: saved.lastDate || '',
-        streak: saved.streak || 0,
-        completedToday: saved.lastDate === today,
-      };
+      return JSON.parse(
+        localStorage.getItem('apillion_daily') || '{"lastDate":"","streak":0}'
+      );
     } catch {
-      return { lastDate: '', streak: 0, completedToday: false };
+      return { lastDate: '', streak: 0 };
     }
   });
 
-  // Logbook Filters
   const [logSearch, setLogSearch] = useState('');
   const [logFilter, setLogFilter] = useState<'all' | 'unlocked' | 'locked' | 'rare5'>('all');
-  const [expandedSubject, setExpandedSubject] = useState<string | null>(
-    'AP United States History'
-  );
+  const [expandedSubject, setExpandedSubject] = useState<string | null>(null);
 
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_UNLOCKED_KEY, JSON.stringify(unlockedMap));
+    localStorage.setItem('apillion_unlocked', JSON.stringify(unlockedMap));
   }, [unlockedMap]);
 
-  // Countdown Timer
   useEffect(() => {
-    if (view !== 'playing' || revealedResult !== null) return;
+    localStorage.setItem('apillion_daily', JSON.stringify(dailyStats));
+  }, [dailyStats]);
+
+  useEffect(() => {
+    if (view !== 'playing' || revealedResult) return;
     if (timeLeft <= 0) {
       handleSubmitAnswer(true);
       return;
     }
-    const id = setTimeout(() => setTimeLeft((t) => t - 1), 1000);
-    return () => clearTimeout(id);
+    const timer = setInterval(() => {
+      setTimeLeft((prev) => prev - 1);
+    }, 1000);
+    return () => clearInterval(timer);
   }, [view, revealedResult, timeLeft]);
 
   const startGame = (chosenMode: GameMode) => {
     setMode(chosenMode);
     let pool = [...INITIAL_QUESTIONS];
 
-    if (chosenMode === 'era') {
-      const filtered = pool.filter((q) => q.era === selectedEra);
-      if (filtered.length > 0) pool = filtered;
-    } else if (chosenMode === 'subject') {
+    if (chosenMode === 'subject') {
       if (selectedSubject !== 'ALL') {
-        const bySub = pool.filter((q) => q.subject === selectedSubject);
-        if (bySub.length > 0) pool = bySub;
+        pool = pool.filter((q) => q.subject === selectedSubject);
       } else if (selectedCategory !== 'ALL') {
-        const byCat = pool.filter((q) => q.category === selectedCategory);
-        if (byCat.length > 0) pool = byCat;
+        pool = pool.filter(
+          (q) => AP_SUBJECT_CATEGORIES[q.subject] === selectedCategory
+        );
       }
+    } else if (chosenMode === 'era') {
+      pool = pool.filter((q) => q.era === selectedEra);
     }
 
-    let chosenDeck: QuestionPrompt[] = [];
+    if (pool.length === 0) pool = [...INITIAL_QUESTIONS];
+
     if (chosenMode === 'daily') {
-      const today = new Date().toISOString().slice(0, 10);
-      chosenDeck = seededShuffle(INITIAL_QUESTIONS, today).slice(0, ROUND_LENGTH);
+      const todayStr = new Date().toISOString().slice(0, 10);
+      let seed = todayStr
+        .split('')
+        .reduce((acc, ch) => acc * 31 + ch.charCodeAt(0), 7);
+      pool.sort((a, b) => {
+        seed = (seed * 16807) % 2147483647;
+        return (seed % 3) - 1;
+      });
     } else {
-      const shuffled = [...pool].sort(() => Math.random() - 0.5);
-      while (chosenDeck.length < Math.min(ROUND_LENGTH, pool.length)) {
-        chosenDeck.push(shuffled[chosenDeck.length]);
-      }
+      pool.sort(() => Math.random() - 0.5);
     }
 
-    setDeck(chosenDeck);
+    setDeck(pool.slice(0, 7));
     setCurrentIndex(0);
-    setTimeLeft(TIMER_SECONDS);
+    setTimeLeft(25);
     setInputVal('');
     setHintOpen(false);
     setRevealedResult(null);
     setRoundHistory([]);
-    setCopiedShare(false);
     setView('playing');
-    setTimeout(() => inputRef.current?.focus(), 80);
+    setTimeout(() => inputRef.current?.focus(), 50);
   };
 
   const handleSubmitAnswer = (timedOut = false) => {
     if (revealedResult) return;
-    const currentQ = deck[currentIndex];
-    const submittedText = timedOut && !inputVal.trim() ? '' : inputVal.trim();
-    const matched = findMatchingAnswer(submittedText, currentQ.answers);
+    const q = deck[currentIndex];
+    if (!q) return;
 
-    let finalRarity = 0;
-    let apScore = 0;
-    let rankTitle = 'No Credit (0)';
-    let isNewDiscovery = false;
+    const cleaned = timedOut ? '' : normalizeText(inputVal);
+    let matched: AnswerOption | null = null;
 
-    if (matched) {
-      finalRarity = hintOpen ? Math.max(1, matched.rarity - 10) : matched.rarity;
-      const rankInfo = getRankAndAPScore(currentQ.subject, finalRarity);
-      apScore = rankInfo.apScore;
-      rankTitle = rankInfo.rankTitle;
-
-      const discoveryKey = `${currentQ.id}::${matched.canonical}`;
-      if (!unlockedMap[discoveryKey]) {
-        isNewDiscovery = true;
-        setUnlockedMap((prev) => ({ ...prev, [discoveryKey]: true }));
+    if (cleaned) {
+      for (const ans of q.answers) {
+        const allTerms = [ans.canonical, ...(ans.aliases || [])].map(normalizeText);
+        if (allTerms.includes(cleaned)) {
+          matched = ans;
+          break;
+        }
       }
     }
 
-    const res: RoundResult = {
-      question: currentQ,
-      userAnswer: submittedText,
+    let finalRarity = 0;
+    let apScore = 0;
+    let rankTitle = 'Unscored';
+    let isNewDiscovery = false;
+
+    if (matched) {
+      finalRarity = Math.max(1, matched.rarity - (hintOpen ? 10 : 0));
+      const rankInfo = getRankAndAPScore(q.subject, finalRarity);
+      apScore = rankInfo.apScore;
+      rankTitle = rankInfo.rankTitle;
+
+      const key = `${q.id}::${matched.canonical}`;
+      if (!unlockedMap[key]) {
+        isNewDiscovery = true;
+        setUnlockedMap((prev) => ({ ...prev, [key]: true }));
+      }
+    }
+
+    const result: RoundResult = {
+      question: q,
+      userAnswer: timedOut ? '' : inputVal.trim(),
       matchedAnswer: matched,
       finalRarity,
       apScore,
@@ -276,17 +220,35 @@ export default function App() {
       isNewDiscovery,
     };
 
-    setRevealedResult(res);
-    setRoundHistory((prev) => [...prev, res]);
+    setRevealedResult(result);
+    setRoundHistory((prev) => [...prev, result]);
   };
 
   const handleNextPrompt = () => {
-    
-     const totalRarityScore = roundHistory.reduce((acc, r) => acc + r.finalRarity, 0);
+    if (currentIndex + 1 < deck.length) {
+      setCurrentIndex((prev) => prev + 1);
+      setTimeLeft(25);
+      setInputVal('');
+      setHintOpen(false);
+      setRevealedResult(null);
+      setTimeout(() => inputRef.current?.focus(), 50);
+    } else {
+      if (mode === 'daily') {
+        const today = new Date().toISOString().slice(0, 10);
+        if (dailyStats.lastDate !== today) {
+          setDailyStats({ lastDate: today, streak: dailyStats.streak + 1 });
+        }
+      }
+      setView('summary');
+    }
+  };
+
+  const totalRarityScore = roundHistory.reduce((acc, r) => acc + r.finalRarity, 0);
   const avgAPScore =
     roundHistory.length > 0
       ? (
-          roundHistory.reduce((acc, r) => acc + r.apScore, 0) / roundHistory.length
+          roundHistory.reduce((acc, r) => acc + r.apScore, 0) /
+          roundHistory.length
         ).toFixed(1)
       : '0.0';
 
@@ -314,7 +276,7 @@ export default function App() {
       })
       .join('');
 
-    const shareText = `🎓 APillion — ${modeLabel}\nScore: ${totalRarityScore} pts | Avg AP: ${avgAPScore}/5\n${grid}\nPlay at apillion.vercel.app`;
+    const shareText = `🎓 APillion — ${modeLabel}\nScore: ${totalRarityScore} pts | Avg AP: ${avgAPScore}/5\n${grid}`;
     navigator.clipboard.writeText(shareText);
     setCopiedShare(true);
     setTimeout(() => setCopiedShare(false), 2500);
@@ -329,7 +291,7 @@ export default function App() {
     [unlockedMap]
   );
 
-  const allSubjectsList = useMemo(() => Object.keys(subjectRanks), []);
+  const allSubjectsList = useMemo(() => Object.keys(SUBJECT_RANKS), []);
   const currentQuestion = deck[currentIndex];
 
   return (
@@ -343,9 +305,7 @@ export default function App() {
             <div className="w-9 h-9 rounded-xl bg-amber-400 flex items-center justify-center text-slate-950 font-black">
               AP
             </div>
-            <span className="font-extrabold text-xl text-amber-300">
-              APillion
-            </span>
+            <span className="font-extrabold text-xl text-amber-300">APillion</span>
           </button>
 
           <nav className="flex items-center gap-2">
@@ -358,138 +318,108 @@ export default function App() {
               }`}
             >
               <Play className="w-4 h-4" />
-              Play
+              <span>Play</span>
             </button>
             <button
               onClick={() => setView('logbook')}
               className={`px-3.5 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 ${
                 view === 'logbook'
-                  ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                  : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              <BookOpen className="w-4 h-4 text-amber-400" />
-              <span>The Syllabus Archive</span>
-              <span className="font-mono text-xs px-1.5 py-0.5 rounded bg-slate-800 text-amber-300">
-                {totalUnlocked}/{totalDiscoverable}
-              </span>
-            </button>
-          </nav>
-        </div>
-      </header>
-
-      <main className="flex-1 max-w-5xl w-full mx-auto px-4 py-8">
-        {view === 'home' && (
-          <div className="space-y-8">
-            <div className="text-center max-w-2xl mx-auto space-y-3">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-semibold uppercase">
-                <Sparkles className="w-3.5 h-3.5" />
-                38 AP Courses • Rarity 1–100
-              </div>
-              <h1 className="text-4xl font-black text-white">
-                How obscure is your <span className="text-amber-400">AP knowledge?</span>
-              </h1>
-              <p className="text-slate-400">
-                7 prompts per round. Textbook answers earn low points; deep cuts earn up to 100 Rarity.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="rounded-2xl bg-[#0d1526] border border-slate-800 p-6 flex flex-col justify-between">
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <Layers className="w-5 h-5 text-blue-400" />
-                    <span className="text-xs font-mono text-slate-400">7 PROMPTS • 25S</span>
-                  </div>
-                  <h2 className="text-xl font-bold text-white">Normal Mode (All-Subject Mix)</h2>
-                  <p className="text-sm text-slate-400">Randomized 7-question gauntlet across every AP subject.</p>
-                </div>
-                <button
-                  onClick={() => startGame('normal')}
-                  className="mt-6 w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold flex items-center justify-center gap-2"
-                >
-                  <Play className="w-4 h-4" /> Start Gauntlet
-                </button>
-              </div>
-
-              <div className="rounded-2xl bg-[#0d1526] border border-amber-500/30 p-6 flex flex-col justify-between">
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <Calendar className="w-5 h-5 text-amber-400" />
-                    <span className="inline-flex items-center gap-1 text-xs font-mono text-amber-300">
-                      <Flame className="w-3.5 h-3.5" /> Streak: {dailyStats.streak}d
-                    </span>
-                  </div>
-                  <h2 className="text-xl font-bold text-white">Daily Exam Mode</h2>
-                  <p className="text-sm text-slate-400">Same seeded 7 questions for everyone today.</p>
-                </div>
-                <button
-                  onClick={() => startGame('daily')}
-                  className="mt-6 w-full py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold flex items-center justify-center gap-2"
-                >
-                  <Trophy className="w-4 h-4" /> Play Daily Exam
-                </button>
-              </div>
-
-              <div className="rounded-2xl bg-[#0d1526] border border-slate-800 p-6 flex flex-col justify-between space-y-4">
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <GraduationCap className="w-5 h-5 text-indigo-400" />
-                    <span className="text-xs font-mono text-slate-400">SUBJECT CRAM</span>
-                  </div>
-                  <h2 className="text-xl font-bold text-white">Subject Cram Mode</h2>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
-                    <select
-                      value={selectedCategory}
-                      onChange={(e) => {
-                        setSelectedCategory(e.target.value as APCategory | 'ALL');
-                        setSelectedSubject('ALL');
-                      }}
-                      className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200"
-                    >
-                      <option value="ALL">All Categories</option>
-                      <option value="STEM">STEM</option>
-                      <option value="History & Social Sciences">History & Social Sciences</option>
-                      <option value="English & Languages">English & Languages</option>
-                      <option value="Arts">Arts</option>
-                    </select>
-                    <select
-                      value={selectedSubject}
-                      onChange={(e) => setSelectedSubject(e.target.value)}
-                      className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200"
-                    >
-                      <option value="ALL">Any Subject</option>
-                      {Array.from(new Set(INITIAL_QUESTIONS.map((q) => q.subject))).map((sub) => (
-                        <option key={sub} value={sub}>{sub}</option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-                <button
-                  onClick={() => startGame('subject')}
-                  className="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-blue-300 border border-blue-500/30 font-bold text-sm"
-                >
-                  Launch Cram Session
-                </button>
-              </div>
-
-              <div className="rounded-2xl bg-[#0d1526] border border-slate-800 p-6 flex flex-col justify-between space-y-4">
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <Filter className="w-5 h-5 text-emerald-400" />
-                    <span className="text-xs font-mono text-slate-400">TIMELINE FILTER</span>
-                  </div>
-                  <h2 className="text-xl font-bold text-white">Era / Exam Year Mode</h2>
-                  <select
-                    value={selectedEra}
-                    onChange={(e) => setSelectedEra(e.target.value as EraTag)}
-                    className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 mt-2"
-                  >
-                    <option value="Pre-1750">Pre-1750</option>
-                    <option value="1750–1900">1750–1900</option>
-                    <option value="1900–Present">1900–Present</option>
-                    <option value="Founding 1955 APs">1955 Founding APs</option>
 Use code with caution.
+? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+: 'text-slate-400 hover:text-white'
+}`}
+>
+
+The Syllabus Archive
+
+{totalUnlocked}/{totalDiscoverable}
+
+
+
+
+{view === 'home' && (
+
+
+
+
+38 AP Courses • Rarity 1–100
+
+
+How obscure is your AP knowledge?
+7 prompts per round. Textbook answers earn low points; deep cuts earn up to 100 Rarity.
+7 PROMPTS • 25S
+
+Normal Mode (All-Subject Mix)
+Randomized 7-question gauntlet across every AP subject.
+<button
+onClick={() => startGame('normal')}
+className="mt-6 w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold flex items-center justify-center gap-2"
+>
+
+Start Gauntlet
+
+Streak: {dailyStats.streak}d
+
+
+Daily Exam Mode
+Same seeded 7 questions for everyone today.
+<button
+onClick={() => startGame('daily')}
+className="mt-6 w-full py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold flex items-center justify-center gap-2"
+>
+
+Play Daily Exam
+
+SUBJECT CRAM
+
+Subject Cram Mode
+
+<select
+value={selectedCategory}
+onChange={(e) => {
+setSelectedCategory(e.target.value as APCategory | 'ALL');
+setSelectedSubject('ALL');
+}}
+className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200"
+>
+All Categories
+STEM
+History & Social Sciences
+English & Languages
+Arts
+
+<select
+value={selectedSubject}
+onChange={(e) => setSelectedSubject(e.target.value)}
+className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200"
+>
+Any Subject
+{Array.from(new Set(INITIAL_QUESTIONS.map((q) => q.subject))).map((sub) => (
+{sub}
+))}
+
+
+
+<button
+onClick={() => startGame('subject')}
+className="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-blue-300 border border-blue-500/30 font-bold text-sm"
+>
+Launch Cram Session
+
+TIMELINE FILTER
+
+Era / Exam Year Mode
+<select
+value={selectedEra}
+onChange={(e) => setSelectedEra(e.target.value as EraTag)}
+className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-200 mt-2"
+>
+Pre-1750
+1750–1900
+1900–Present
+1955 Founding APs
+
+
 <button
 onClick={() => startGame('era')}
 className="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/30 font-bold text-sm"
@@ -507,7 +437,7 @@ Start Era Challenge
 Prompt {currentIndex + 1}/{deck.length}
 
 
- {timeLeft}s
+{timeLeft}s
 
 {currentQuestion.subject}
 
@@ -539,15 +469,12 @@ Submit
 <button
 type="button"
 onClick={() => setHintOpen(true)}
-className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-amber-300"
+className="text-xs font-semibold text-slate-400 hover:text-amber-300"
 >
-
 💡 Hint (-10 Rarity penalty)
 
 ) : (
-
 Hint: {currentQuestion.hint}
-
 )}
 
 ) : (
@@ -556,30 +483,15 @@ Hint: {currentQuestion.hint}
 
 
 
-
-
 {revealedResult.matchedAnswer.canonical}
 
-{revealedResult.isNewDiscovery && (
 
-NEW DISCOVERY!
-
-)}
-
-
-
-AP {revealedResult.apScore}/5
-
-
-Rarity {revealedResult.finalRarity}
-
+AP {revealedResult.apScore}/5 • +{revealedResult.finalRarity}
 
 Rank: {revealedResult.rankTitle}
 {revealedResult.usedHint ? ' (-10 Hint penalty)' : ''}
 {revealedResult.matchedAnswer.fact}
 ) : (
-
-
 {revealedResult.userAnswer
 ? "${revealedResult.userAnswer}" didn't match an accepted answer.
 : 'Time expired!'}
@@ -599,12 +511,12 @@ Sample Valid Answers (Common → Deep Cut)
 {currentIndex + 1 < deck.length ? 'Next Prompt' : 'View Exam Score Report'}
 
 
-
 )}
 
 
 )}
 {view === 'summary' && (
+
 
 Exam Score Report
 Round Complete!
@@ -618,16 +530,15 @@ Average AP Rating
 {item.matchedAnswer ? item.matchedAnswer.canonical : 'Missed / Timed Out'}
 AP {item.apScore}
 +{item.finalRarity}
-
-
 ))}
 {copiedShare ? 'Copied Emoji Grid!' : 'Share Results'}
 
 <button
 onClick={() => startGame(mode)}
-className="flex-1 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold flex items-center justify-center gap-2"
+className="flex-1 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold"
 >
- Play Another Round
+Play Another Round
+
 
 
 
@@ -638,19 +549,15 @@ className="flex-1 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white fon
 
 The Syllabus Archive
 Discover answers and climb custom 5-tier rank ladders across all 38 AP courses.
-Discovered:{' '}
-
-{totalUnlocked}/{totalDiscoverable}
-
+Discovered: {totalUnlocked}/{totalDiscoverable}
 
 <input
 type="text"
 value={logSearch}
 onChange={(e) => setLogSearch(e.target.value)}
-placeholder="Search AP class or unlocked term..."
-className="w-full bg-[#0d1526] border border-slate-800 rounded-xl pl-10 pr-4 py-2 text-sm text-white"
+placeholder="Search AP class..."
+className="flex-1 bg-[#0d1526] border border-slate-800 rounded-xl px-4 py-2 text-sm text-white"
 />
-
 
 {(
 [
@@ -676,11 +583,12 @@ const subQuestions = INITIAL_QUESTIONS.filter((q) => q.subject === subject);
 const subTotal = subQuestions.reduce((acc, q) => acc + q.answers.length, 0);
 const subUnlocked = subQuestions.reduce(
 (acc, q) =>
-acc + q.answers.filter((a) => !!unlockedMap[${q.id}::${a.canonical}]).length,
+acc +
+q.answers.filter((a) => !!unlockedMap[${q.id}::${a.canonical}]).length,
 0
 );
 const pct = subTotal > 0 ? Math.round((subUnlocked / subTotal) * 100) : 0;
-const ranks = subjectRanks[subject] || [];
+const ranks = SUBJECT_RANKS[subject] || DEFAULT_RANKS;
 const isOpen = expandedSubject === subject;
 return (
 
@@ -688,10 +596,7 @@ return (
 onClick={() => setExpandedSubject(isOpen ? null : subject)}
 className="w-full px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-left hover:bg-slate-800/40"
 >
-
-
 {AP_SUBJECT_CATEGORIES[subject]}
-
 {subject}
 
 
@@ -709,14 +614,8 @@ style={{ width: ${pct}% }}
 
 Custom 5-Tier Subject Rank Ladder
 {ranks.map((r) => (
-
-
 AP {r.tier} ({r.min}–{r.max})
-
-
 {r.title}
-
-
 ))}
 
 {subQuestions.length === 0 ? (
@@ -745,9 +644,7 @@ ans.rarity
 return isUnl ? (
 
 
-
 {ans.canonical}
-
 
 AP {apScore} • {ans.rarity}
 
@@ -755,12 +652,8 @@ AP {apScore} • {ans.rarity}
 {ans.fact}
 ) : (
 
-
 ??? — Rarity {ans.rarity}
-
-
 AP {apScore} • Locked
-
 
 );
 })}
@@ -777,9 +670,8 @@ AP {apScore} • Locked
 
 
 )}
-APillion is an unofficial student-made study game and is not affiliated
-with, endorsed by, or sponsored by the College Board. AP® is a registered trademark of the
-College Board.
+APillion is an unofficial student-made study game and is not affiliated with, endorsed by, or
+sponsored by the College Board. AP® is a registered trademark of the College Board.
 
 
 );
