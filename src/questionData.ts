@@ -449,7 +449,7 @@ export const INITIAL_QUESTIONS: QuestionPrompt[] = [
   {
     id: 'apbio-2',
     subject: 'AP Biology',
-Use code with caution.
+    
 category: 'STEM',
 era: '1900–Present',
 prompt: 'Name a specific enzyme involved in DNA replication.',
