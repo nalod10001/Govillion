@@ -124,7 +124,7 @@ export const REGION_AP_CATALOGS: Record<string, { label: string; courses: string
   },
 };
 
-eport const INITIAL_QUESTIONS: QuestionItem[] = [
+export const INITIAL_QUESTIONS: QuestionItem[] = [
   {
     id: 'apush-1',
     subject: 'AP United States History',
