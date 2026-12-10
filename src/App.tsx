@@ -708,9 +708,11 @@ export default function App() {
                     {currentIndex + 1 < deck.length ? 'Next Leg of Voyage' : 'Open Captain’s Log'}
                   </button>
                 </div>
-              )}
-          </div>
-        )}
+                )}
+              </div>
+             </div>
+           )}
+
 
 
                 {view === 'summary' && (
