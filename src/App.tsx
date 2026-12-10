@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   INITIAL_QUESTIONS,
   AP_SUBJECT_CATEGORIES,
+  REGION_AP_CATALOGS,
   APCategory,
   EraTag,
   QuestionItem,
@@ -27,7 +28,7 @@ const RANKS = [
   { tier: 2, min: 21, max: 40, title: 'Atlantic Navigator', port: 'France' },
   { tier: 3, min: 41, max: 60, title: 'Continental Explorer', port: 'Germany' },
   { tier: 4, min: 61, max: 80, title: 'Imperial Cartographer', port: 'Constantinople' },
-  { tier: 5, min: 81, max: 100, title: '5-Score Grand Admiral', port: 'Terra Incognita' },
+  { tier: 5, min: 81, max: 100, title: '5-Score Grand Admiral', port: 'Home Harbor' },
 ];
 
 function getRank(rarity: number) {
@@ -53,32 +54,67 @@ function editDistance(a: string, b: string): number {
   return dp[a.length][b.length];
 }
 
-// Quadratic Bezier point along the curved sea route from (60,120) -> control (400,25) -> (740,105)
-function getCurvedRoutePoint(t: number) {
-  const p0 = { x: 60, y: 122 };
-  const p1 = { x: 400, y: 22 };
-  const p2 = { x: 740, y: 104 };
-  const x = (1 - t) * (1 - t) * p0.x + 2 * (1 - t) * t * p1.x + t * t * p2.x;
-  const y = (1 - t) * (1 - t) * p0.y + 2 * (1 - t) * t * p1.y + t * t * p2.y;
-  return { leftPct: (x / 800) * 100, topPct: (y / 170) * 100 };
+// 7-leg full-circle world voyage loop starting & ending at America (x=110, y=110)
+const CIRCUIT_WAYPOINTS = [
+  { x: 110, y: 112, label: '⚓ America' },
+  { x: 245, y: 52, label: '🇪🇸 Spain' },
+  { x: 395, y: 40, label: '🇫🇷 France' },
+  { x: 545, y: 52, label: '🇩🇪 Germany' },
+  { x: 685, y: 105, label: '🏛️ Constantinople' },
+  { x: 530, y: 158, label: '🧭 Cape Horn' },
+  { x: 310, y: 156, label: '🏝️ Pacific Isles' },
+  { x: 110, y: 112, label: '⚓ Home Port' },
+];
+
+function getCircuitPoint(progress: number) {
+  const clamped = Math.max(0, Math.min(7, progress));
+  const idx = Math.min(6, Math.floor(clamped));
+  const frac = clamped - idx;
+  const p0 = CIRCUIT_WAYPOINTS[idx];
+  const p1 = CIRCUIT_WAYPOINTS[idx + 1];
+  const x = p0.x + (p1.x - p0.x) * frac;
+  const y = p0.y + (p1.y - p0.y) * frac;
+  return { leftPct: (x / 800) * 100, topPct: (y / 195) * 100 };
 }
 
-function TallShipSVG() {
+function PirateGalleonSVG() {
   return (
-    <svg width="74" height="66" viewBox="0 0 160 140" fill="none" xmlns="http://w3.org">
-      <path d="M22 95 L132 92 L152 78 L134 96 L120 112 C90 116, 48 116, 28 110 L18 96 Z" fill="#183647" stroke="#8fd4ec" strokeWidth="2.5" />
-      <line x1="132" y1="92" x2="156" y2="75" stroke="#8fd4ec" strokeWidth="2.5" />
-      <line x1="48" y1="28" x2="48" y2="95" stroke="#8fd4ec" strokeWidth="2.5" />
-      <line x1="82" y1="14" x2="82" y2="94" stroke="#8fd4ec" strokeWidth="3" />
-      <line x1="112" y1="30" x2="112" y2="93" stroke="#8fd4ec" strokeWidth="2.5" />
-      <path d="M48 32 Q64 43 48 56 Q36 44 48 32 Z" fill="#e6f4fa" stroke="#247291" strokeWidth="1.8" />
-      <path d="M48 58 Q66 70 48 84 Q34 71 48 58 Z" fill="#cbe5f0" stroke="#247291" strokeWidth="1.8" />
-      <path d="M82 18 Q104 33 82 50 Q66 34 82 18 Z" fill="#e6f4fa" stroke="#247291" strokeWidth="2" />
-      <path d="M82 52 Q106 68 82 86 Q64 69 82 52 Z" fill="#cbe5f0" stroke="#247291" strokeWidth="2" />
-      <path d="M112 34 Q130 46 112 60 Q100 47 112 34 Z" fill="#e6f4fa" stroke="#247291" strokeWidth="1.8" />
-      <path d="M112 62 Q132 74 112 87 Q98 74 112 62 Z" fill="#cbe5f0" stroke="#247291" strokeWidth="1.8" />
-      <path d="M116 36 L148 76 L116 74 Z" fill="#e6f4fa" stroke="#247291" strokeWidth="1.5" />
-      <path d="M82 14 L64 18 L82 22 Z" fill="#3da4c7" />
+    <svg width="86" height="80" viewBox="0 0 180 165" fill="none" xmlns="http://w3.org">
+      {/* Cyan Ocean Waves */}
+      <ellipse cx="90" cy="146" rx="76" ry="12" fill="#29c5e8" />
+      <path d="M16 142 Q38 130 60 142 T104 142 T148 142 T170 140 L166 152 L16 152 Z" fill="#18a6cc" />
+      {/* Wooden Hull */}
+      <path d="M36 108 L142 108 L156 96 L140 132 C110 138, 65 138, 42 132 L32 108 Z" fill="#7a4b24" stroke="#3d220d" strokeWidth="2.5" />
+      <rect x="34" y="103" width="112" height="7" rx="3" fill="#9c6334" stroke="#3d220d" strokeWidth="2" />
+      {[54, 72, 90, 108, 126].map((cx) => (
+        <circle key={cx} cx={cx} cy="120" r="4" fill="#2b1708" />
+      ))}
+      {/* Masts */}
+      <line x1="56" y1="30" x2="56" y2="104" stroke="#5c3618" strokeWidth="3.5" />
+      <line x1="94" y1="16" x2="94" y2="104" stroke="#5c3618" strokeWidth="4" />
+      <line x1="128" y1="34" x2="128" y2="104" stroke="#5c3618" strokeWidth="3" />
+      {/* White Pennants */}
+      <path d="M56 30 Q42 26 30 31 Q42 35 56 34 Z" fill="#f7f4eb" stroke="#8a7f6d" strokeWidth="1.2" />
+      <path d="M94 16 Q76 11 60 17 Q76 22 94 21 Z" fill="#f7f4eb" stroke="#8a7f6d" strokeWidth="1.2" />
+      <path d="M128 34 Q142 30 154 35 Q142 39 128 38 Z" fill="#f7f4eb" stroke="#8a7f6d" strokeWidth="1.2" />
+      {/* White Sails */}
+      <path d="M40 46 Q56 50 72 46 L70 72 Q56 76 42 72 Z" fill="#f5f1e6" stroke="#8a7f6d" strokeWidth="1.5" />
+      <path d="M42 76 Q56 80 70 76 L68 98 Q56 101 44 98 Z" fill="#ebe5d5" stroke="#8a7f6d" strokeWidth="1.5" />
+      <path d="M74 34 Q94 39 114 34 L111 66 Q94 71 77 66 Z" fill="#f5f1e6" stroke="#8a7f6d" strokeWidth="1.5" />
+      <path d="M114 36 Q146 58 156 96 Q134 90 116 86 Z" fill="#f7f4eb" stroke="#8a7f6d" strokeWidth="1.5" />
+      {/* Yellow Captain Emoji with Black Pirate Hat & Salute */}
+      <circle cx="114" cy="96" r="24" fill="#f7d32d" stroke="#8a6c08" strokeWidth="2" />
+      {/* Eyes & Smile */}
+      <ellipse cx="107" cy="91" rx="4" ry="5.5" fill="#ffffff" stroke="#222" strokeWidth="1.2" />
+      <ellipse cx="119" cy="91" rx="4" ry="5.5" fill="#ffffff" stroke="#222" strokeWidth="1.2" />
+      <circle cx="108" cy="92" r="2.2" fill="#173847" />
+      <circle cx="120" cy="92" r="2.2" fill="#173847" />
+      <path d="M104 103 Q114 112 124 103" stroke="#5c4204" strokeWidth="2" strokeLinecap="round" fill="none" />
+      {/* Black Pirate Bicorne Hat */}
+      <path d="M84 82 Q114 58 144 82 Q128 88 114 85 Q98 88 84 82 Z" fill="#2b2b2b" stroke="#111" strokeWidth="2" />
+      <path d="M92 78 Q114 52 136 78 Z" fill="#3a3a3a" />
+      {/* Saluting Hand */}
+      <path d="M124 85 L140 80 L142 86 L125 90 Z" fill="#f7d32d" stroke="#8a6c08" strokeWidth="1.5" />
     </svg>
   );
 }
@@ -103,11 +139,13 @@ function HourglassSVG({ secondsLeft, totalSeconds = 25 }: { secondsLeft: number;
 export default function App() {
   const [view, setView] = useState<ViewState>('home');
   const [mode, setMode] = useState<GameMode>('normal');
-  const [apCount, setApCount] = useState<number>(3);
+  const [selectedRegion, setSelectedRegion] = useState<string>('john-adams-in');
+  const [apCount, setApCount] = useState<number>(4);
   const [myAPClasses, setMyAPClasses] = useState<string[]>([
-    'AP United States History',
+    'AP Seminar',
+    'AP Microeconomics',
+    'AP United States Government & Politics',
     'AP Biology',
-    'AP Calculus AB',
   ]);
   const [selectedCategory, setSelectedCategory] = useState<APCategory | 'ALL'>('ALL');
   const [selectedSubject, setSelectedSubject] = useState('ALL');
@@ -118,7 +156,7 @@ export default function App() {
   const [inputVal, setInputVal] = useState('');
   const [hintOpen, setHintOpen] = useState(false);
   const [revealed, setRevealed] = useState<RoundResult | null>(null);
-  const [routeT, setRouteT] = useState(0);
+  const [voyageLeg, setVoyageLeg] = useState<number>(0);
   const [history, setHistory] = useState<RoundResult[]>([]);
   const [expandedReportIdx, setExpandedReportIdx] = useState<number | null>(null);
   const [copied, setCopied] = useState(false);
@@ -161,22 +199,30 @@ export default function App() {
     return () => clearInterval(id);
   }, [view, revealed, timeLeft]);
 
-  const animateRouteTo = (targetT: number) => {
-    const duration = 1400;
+  const animateLegProgress = (fromLeg: number, toLeg: number) => {
+    const duration = 1250;
     const startTime = performance.now();
     const step = (now: number) => {
       const elapsed = Math.min(1, (now - startTime) / duration);
       const ease = 1 - Math.pow(1 - elapsed, 3);
-      setRouteT(targetT * ease);
+      setVoyageLeg(fromLeg + (toLeg - fromLeg) * ease);
       if (elapsed < 1) requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
   };
 
+  const handleRegionChange = (regionKey: string) => {
+    setSelectedRegion(regionKey);
+    const catalog = REGION_AP_CATALOGS[regionKey]?.courses || Object.keys(AP_SUBJECT_CATEGORIES);
+    setMyAPClasses((prev) =>
+      prev.map((cls, idx) => (catalog.includes(cls) ? cls : catalog[idx % catalog.length]))
+    );
+  };
+
   const handleCountChange = (count: number) => {
     const clamped = Math.max(1, Math.min(10, count));
     setApCount(clamped);
-    const available = Object.keys(AP_SUBJECT_CATEGORIES);
+    const available = REGION_AP_CATALOGS[selectedRegion]?.courses || Object.keys(AP_SUBJECT_CATEGORIES);
     setMyAPClasses((prev) => {
       const next = [...prev];
       while (next.length < clamped) {
@@ -245,7 +291,7 @@ export default function App() {
     setInputVal('');
     setHintOpen(false);
     setRevealed(null);
-    setRouteT(0);
+    setVoyageLeg(0);
     setHistory([]);
     setExpandedReportIdx(null);
     setView('playing');
@@ -284,9 +330,10 @@ export default function App() {
 
     let finalRarity = 0;
     let apScore = 0;
-    let rankTitle = 'Shipwrecked at Reef';
+    let rankTitle = 'Reef Wreck';
     let crashed = true;
-    let targetT = 0.14;
+    const startLeg = currentIndex;
+    let endLeg = currentIndex + 0.45; // Crashes partway between current waypoint and next circle!
 
     if (matched) {
       const raw = matched.rarity - (hintOpen ? 10 : 0);
@@ -297,10 +344,10 @@ export default function App() {
 
       if (finalRarity <= 10) {
         crashed = true;
-        targetT = 0.2;
+        endLeg = currentIndex + 0.55; // Stops short of the next waypoint circle and crashes
       } else {
         crashed = false;
-        targetT = Math.min(1, 0.22 + finalRarity * 0.0078);
+        endLeg = currentIndex + 1; // Reaches the next waypoint circle cleanly!
       }
 
       const key = `${q.id}::${matched.canonical}`;
@@ -319,20 +366,20 @@ export default function App() {
       rankTitle,
       crashed,
     };
-    setRouteT(0);
     setRevealed(res);
     setHistory((prev) => [...prev, res]);
-    animateRouteTo(targetT);
+    animateLegProgress(startLeg, endLeg);
   };
 
   const nextPrompt = () => {
     if (currentIndex + 1 < deck.length) {
-      setCurrentIndex((i) => i + 1);
+      const nextIdx = currentIndex + 1;
+      setCurrentIndex(nextIdx);
+      setVoyageLeg(nextIdx); // Ship stays docked at the next circle ready for the next leg!
       setTimeLeft(25);
       setInputVal('');
       setHintOpen(false);
       setRevealed(null);
-      setRouteT(0);
       setTimeout(() => inputRef.current?.focus(), 60);
     } else {
       if (mode === 'daily') {
@@ -359,9 +406,13 @@ export default function App() {
   const totalDiscoverable = useMemo(() => INITIAL_QUESTIONS.reduce((s, q) => s + q.answers.length, 0), []);
   const totalUnlocked = useMemo(() => Object.values(unlocked).filter(Boolean).length, [unlocked]);
   const allSubjects = useMemo(() => Object.keys(AP_SUBJECT_CATEGORIES), []);
+  const regionSubjects = useMemo(
+    () => REGION_AP_CATALOGS[selectedRegion]?.courses || allSubjects,
+    [selectedRegion, allSubjects]
+  );
   const q = deck[currentIndex];
-  const voyageInfo = revealed?.matchedAnswer ? getRank(revealed.finalRarity) : null;
-  const shipPos = getCurvedRoutePoint(routeT);
+  const shipPos = getCircuitPoint(voyageLeg);
+  const activeDest = CIRCUIT_WAYPOINTS[Math.min(7, currentIndex + 1)];
 
   return (
     <div>
@@ -386,11 +437,11 @@ export default function App() {
           <div>
             <div className="hero-banner">
               <p style={{ fontSize: '0.8rem', letterSpacing: '0.22em', textTransform: 'uppercase', color: '#7cd0ec', fontWeight: 700 }}>
-                Cartography of All 38 AP Courses
+                Full-Circle AP Cartography
               </p>
               <h1 style={{ marginTop: '0.35rem' }}>Chart Your AP Voyage</h1>
               <p style={{ maxWidth: '640px', margin: '0.6rem auto 0', color: '#b4d6e4' }}>
-                Launch your answer across the chart. Common 10-point answers hit the reef before Spain; deep cuts sail smoothly to Germany, Constantinople, and Terra Incognita.
+                Sail from port to port across 7 prompts until you come full circle back to home harbor. Answers worth 20+ points reach the next port; 10-point answers hit the reef!
               </p>
             </div>
 
@@ -399,7 +450,7 @@ export default function App() {
                 <div>
                   <h2>Grand Expedition</h2>
                   <p style={{ marginTop: '0.5rem', color: '#9ec4d4' }}>
-                    Choose how many AP classes you take, pick your exact courses, and sail a custom 7-prompt voyage.
+                    Select your school or region (including John Adams High School, South Bend IN), set your AP count, and pick your exact classes.
                   </p>
                 </div>
                 <button onClick={() => setView('expedition-setup')} className="primary-btn" style={{ width: '100%', marginTop: '1.25rem' }}>
@@ -411,7 +462,7 @@ export default function App() {
                 <div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <h2>Daily Dispatch</h2>
-                    <span style={{ fontSize: '0.82rem', fontWeight: 700, padding: '0.2rem 0.6rem', background: 'rgba(56, 152, 184, 0.25)', color: '#7cd0ec', borderRadius: '999px' }}>
+                    <span style={{ fontSize: '0.82rem', fontWeight: 700, padding: '0.2rem 0.6rem', background: '#183d4f', color: '#7cd0ec', borderRadius: '999px' }}>
                       Streak: {daily.streak}d
                     </span>
                   </div>
@@ -437,13 +488,14 @@ export default function App() {
                       style={{ width: '100%' }}
                     >
                       <option value="ALL">All Disciplines</option>
+                      <option value="AP Capstone">AP Capstone (Seminar & Research)</option>
                       <option value="STEM">STEM</option>
                       <option value="History & Social Sciences">History & Social Sciences</option>
                       <option value="English & Languages">English & Languages</option>
                       <option value="Arts">Arts</option>
                     </select>
                     <select value={selectedSubject} onChange={(e) => setSelectedSubject(e.target.value)} style={{ width: '100%' }}>
-                      <option value="ALL">Any AP Course (All 38)</option>
+                      <option value="ALL">Any AP Course (All 40)</option>
                       {allSubjects.map((sub) => (
                         <option key={sub} value={sub}>{sub}</option>
                       ))}
@@ -474,14 +526,30 @@ export default function App() {
         )}
 
         {view === 'expedition-setup' && (
-          <div className="nautical-card" style={{ maxWidth: '680px', margin: '0 auto' }}>
+          <div className="nautical-card" style={{ maxWidth: '700px', margin: '0 auto' }}>
             <h2 style={{ fontSize: '1.65rem', marginBottom: '0.4rem' }}>Grand Expedition Roster</h2>
             <p style={{ color: '#9ec4d4', marginBottom: '1.25rem' }}>
-              Set how many AP classes you take (1–10), then pick each course below to build your custom 7-question voyage.
+              Select your school or region to load its AP catalog, set how many AP classes you take, and choose your exact courses.
             </p>
+
+            <div style={{ marginBottom: '1.1rem' }}>
+              <label style={{ display: 'block', fontWeight: 600, marginBottom: '0.4rem', color: '#7cd0ec' }}>
+                School / Region AP Catalog:
+              </label>
+              <select
+                value={selectedRegion}
+                onChange={(e) => handleRegionChange(e.target.value)}
+                style={{ width: '100%' }}
+              >
+                {Object.entries(REGION_AP_CATALOGS).map(([key, info]) => (
+                  <option key={key} value={key}>{info.label}</option>
+                ))}
+              </select>
+            </div>
+
             <div style={{ marginBottom: '1.25rem' }}>
               <label style={{ display: 'block', fontWeight: 600, marginBottom: '0.4rem', color: '#7cd0ec' }}>
-                Number of AP Classes:
+                How many AP classes do you have? (1–10)
               </label>
               <input
                 type="number"
@@ -492,12 +560,13 @@ export default function App() {
                 style={{ width: '110px', fontWeight: 700 }}
               />
             </div>
+
             <div style={{ display: 'grid', gap: '0.65rem', marginBottom: '1.5rem' }}>
               {Array.from({ length: apCount }).map((_, idx) => (
                 <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                   <span style={{ fontWeight: 600, minWidth: '85px', color: '#9ec4d4' }}>Class #{idx + 1}:</span>
                   <select
-                    value={myAPClasses[idx] || allSubjects[0]}
+                    value={myAPClasses[idx] || regionSubjects[0]}
                     onChange={(e) => {
                       const updated = [...myAPClasses];
                       updated[idx] = e.target.value;
@@ -505,13 +574,14 @@ export default function App() {
                     }}
                     style={{ flex: 1 }}
                   >
-                    {allSubjects.map((sub) => (
+                    {regionSubjects.map((sub) => (
                       <option key={sub} value={sub}>{sub}</option>
                     ))}
                   </select>
                 </div>
               ))}
             </div>
+
             <div style={{ display: 'flex', gap: '0.75rem' }}>
               <button onClick={() => setView('home')} className="secondary-btn">Back</button>
               <button onClick={() => startGame('normal', myAPClasses)} className="primary-btn" style={{ flex: 1 }}>
@@ -526,7 +596,7 @@ export default function App() {
           <div style={{ maxWidth: '820px', margin: '0 auto' }}>
             <div className="nautical-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.75rem 1.25rem', marginBottom: '1rem' }}>
               <span className="font-display" style={{ fontWeight: 700, color: '#8fd4ec' }}>
-                Dispatch {currentIndex + 1} of {deck.length}
+                Leg {currentIndex + 1} of {deck.length} • Heading to {activeDest.label}
               </span>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                 <HourglassSVG secondsLeft={timeLeft} />
@@ -537,76 +607,74 @@ export default function App() {
             </div>
 
             <div className="nautical-card" style={{ padding: '1rem 1.25rem', marginBottom: '1.25rem' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', fontWeight: 600, color: '#9ec4d4', marginBottom: '0.4rem' }}>
-                <span>⚓ America</span>
-                <span>🪨 Reef (10)</span>
-                <span>🇪🇸 Spain (20)</span>
-                <span>🇫🇷 France (40)</span>
-                <span>🇩🇪 Germany (60+)</span>
-                <span>🧭 Terra Incognita</span>
-              </div>
-
               <div
                 style={{
                   position: 'relative',
-                  height: '170px',
+                  height: '195px',
                   borderRadius: '12px',
                   overflow: 'hidden',
-                  border: '1px solid rgba(143, 198, 219, 0.35)',
+                  border: '1px solid #356c87',
                   background: 'radial-gradient(circle at 22% 55%, #1d4a5e 0%, #102a38 55%, #091821 100%)',
                 }}
               >
-                <svg viewBox="0 0 800 170" preserveAspectRatio="none" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}>
-                  {/* Nautical Rhumb Lines & Compass Rose */}
-                  <g opacity="0.22" stroke="#8fd4ec" strokeWidth="1">
-                    <circle cx="135" cy="88" r="56" fill="none" />
-                    <circle cx="135" cy="88" r="42" fill="none" />
-                    <line x1="0" y1="88" x2="800" y2="88" />
-                    <line x1="135" y1="0" x2="135" y2="170" />
-                    <line x1="40" y1="0" x2="230" y2="170" />
-                    <line x1="230" y1="0" x2="40" y2="170" />
-                    <line x1="560" y1="0" x2="720" y2="170" />
-                    <line x1="720" y1="0" x2="560" y2="170" />
+                <svg viewBox="0 0 800 195" preserveAspectRatio="none" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}>
+                  {/* Compass Rose Watermark */}
+                  <g opacity="0.2" stroke="#8fd4ec" strokeWidth="1">
+                    <circle cx="400" cy="98" r="64" fill="none" />
+                    <circle cx="400" cy="98" r="46" fill="none" />
+                    <line x1="0" y1="98" x2="800" y2="98" />
+                    <line x1="400" y1="0" x2="400" y2="195" />
                   </g>
 
-                  {/* Full Planned Curved Arc */}
-                  <path
-                    d="M 60 122 Q 400 22 740 104"
-                    fill="none"
-                    stroke="rgba(143, 198, 219, 0.25)"
-                    strokeWidth="2.5"
-                    strokeDasharray="6 6"
-                  />
-
-                  {/* Glowing Progress Wake Path */}
-                  <path
-                    d="M 60 122 Q 400 22 740 104"
-                    fill="none"
-                    stroke={revealed?.crashed ? '#f87171' : '#63c5e6'}
-                    strokeWidth="3.5"
-                    pathLength="100"
-                    strokeDasharray="100"
-                    strokeDashoffset={100 - routeT * 100}
-                  />
-
-                  {/* Port Waypoint Dots along the Curve */}
-                  {[0, 0.2, 0.38, 0.54, 0.72, 1].map((pt, idx) => {
-                    const p = getCurvedRoutePoint(pt);
+                  {/* Completed Legs (Solid Glowing Cyan) & Upcoming Legs (Dashed) */}
+                  {CIRCUIT_WAYPOINTS.slice(0, 7).map((wp, idx) => {
+                    const nextWp = CIRCUIT_WAYPOINTS[idx + 1];
+                    const isCompleted = idx < currentIndex || (idx === currentIndex && revealed && !revealed.crashed);
+                    const isCurrent = idx === currentIndex;
                     return (
-                      <circle
+                      <line
                         key={idx}
-                        cx={(p.leftPct / 100) * 800}
-                        cy={(p.topPct / 100) * 170}
-                        r={idx === 1 ? 6 : 4.5}
-                        fill={idx === 1 ? '#f87171' : '#3da4c7'}
-                        stroke="#091821"
-                        strokeWidth="2"
+                        x1={wp.x}
+                        y1={wp.y}
+                        x2={nextWp.x}
+                        y2={nextWp.y}
+                        stroke={isCompleted ? '#38bdf8' : isCurrent ? '#7cd0ec' : 'rgba(143, 198, 219, 0.28)'}
+                        strokeWidth={isCompleted || isCurrent ? 3.5 : 2}
+                        strokeDasharray={isCompleted ? undefined : '6 6'}
                       />
+                    );
+                  })}
+
+                  {/* Port Waypoint Circles */}
+                  {CIRCUIT_WAYPOINTS.slice(0, 7).map((wp, idx) => {
+                    const isVisited = idx <= currentIndex;
+                    const isNext = idx === currentIndex + 1;
+                    return (
+                      <g key={idx}>
+                        <circle
+                          cx={wp.x}
+                          cy={wp.y}
+                          r={isNext ? 7 : 5.5}
+                          fill={isVisited ? '#38bdf8' : isNext ? '#facc15' : '#163749'}
+                          stroke="#091821"
+                          strokeWidth="2"
+                        />
+                        <text
+                          x={wp.x}
+                          y={wp.y > 130 ? wp.y + 18 : wp.y - 12}
+                          textAnchor="middle"
+                          fill={isVisited || isNext ? '#e6f4fa' : '#8ab4c7'}
+                          fontSize="11"
+                          fontWeight="700"
+                        >
+                          {wp.label}
+                        </text>
+                      </g>
                     );
                   })}
                 </svg>
 
-                {/* Animated Ship Following Curved Bezier Coordinates */}
+                {/* Custom Pirate Captain Galleon Mascot */}
                 <div
                   className={revealed ? (revealed.crashed ? 'ship-sink' : 'ship-float') : 'ship-float'}
                   style={{
@@ -618,22 +686,22 @@ export default function App() {
                     pointerEvents: 'none',
                   }}
                 >
-                  <TallShipSVG />
+                  <PirateGalleonSVG />
                   {revealed && (
                     <div
                       style={{
                         fontSize: '0.72rem',
                         fontWeight: 700,
-                        background: revealed.crashed ? 'rgba(153, 27, 27, 0.92)' : 'rgba(11, 25, 34, 0.92)',
+                        background: revealed.crashed ? '#991b1b' : '#0b1922',
                         color: '#f0f8fc',
-                        border: '1px solid rgba(143, 198, 219, 0.45)',
+                        border: '1px solid #63c5e6',
                         padding: '2px 8px',
                         borderRadius: '999px',
                         whiteSpace: 'nowrap',
                         marginTop: '-6px',
                       }}
                     >
-                      {revealed.crashed ? '💥 Reef Crash!' : revealed.matchedAnswer?.canonical}
+                      {revealed.crashed ? '💥 Reef Crash!' : `${revealed.matchedAnswer?.canonical} (+${revealed.finalRarity})`}
                     </div>
                   )}
                 </div>
@@ -643,19 +711,21 @@ export default function App() {
                 <p style={{ textAlign: 'center', fontSize: '0.92rem', fontWeight: 600, marginTop: '0.65rem', color: revealed.crashed ? '#fca5a5' : '#7cd0ec' }}>
                   {revealed.matchedAnswer
                     ? revealed.crashed
-                      ? `Common answer! Your ship hit the reef before Spain (+${revealed.finalRarity} pts • AP 1/5).`
-                      : `Smooth sailing! Your galleon docked at ${voyageInfo?.port} (+${revealed.finalRarity} pts • AP ${revealed.apScore}/5).`
-                    : 'Shipwrecked at harbor! No matching chart found (0 pts).'}
+                      ? `Common 10-pt answer! Your ship hit the reef before ${activeDest.label} (+10 pts • AP 1/5).`
+                      : currentIndex === 6
+                      ? `Full-circle voyage complete! You returned to America’s Home Harbor (+${revealed.finalRarity} pts • AP ${revealed.apScore}/5)!`
+                      : `Smooth sailing! Your galleon docked at ${activeDest.label} (+${revealed.finalRarity} pts • AP ${revealed.apScore}/5).`
+                    : `Shipwrecked before ${activeDest.label}! No matching chart found (0 pts).`}
                 </p>
               )}
             </div>
 
             <div className="nautical-card">
               <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.75rem' }}>
-                <span style={{ background: 'rgba(56, 152, 184, 0.25)', color: '#7cd0ec', border: '1px solid rgba(124, 208, 236, 0.35)', padding: '0.2rem 0.65rem', borderRadius: '999px', fontSize: '0.78rem', fontWeight: 600 }}>
+                <span style={{ background: '#183d4f', color: '#7cd0ec', border: '1px solid #356c87', padding: '0.2rem 0.65rem', borderRadius: '999px', fontSize: '0.78rem', fontWeight: 600 }}>
                   {q.subject}
                 </span>
-                <span style={{ background: 'rgba(24, 54, 71, 0.8)', color: '#b4d6e4', padding: '0.2rem 0.65rem', borderRadius: '999px', fontSize: '0.78rem', fontWeight: 600 }}>
+                <span style={{ background: '#143040', color: '#b4d6e4', padding: '0.2rem 0.65rem', borderRadius: '999px', fontSize: '0.78rem', fontWeight: 600 }}>
                   {q.era}
                 </span>
               </div>
@@ -670,10 +740,10 @@ export default function App() {
                       type="text"
                       value={inputVal}
                       onChange={(e) => setInputVal(e.target.value)}
-                      placeholder="Type an answer to launch your ship..."
+                      placeholder="Type an answer to sail to the next port..."
                       style={{ flex: 1 }}
                     />
-                    <button type="submit" className="primary-btn">Launch</button>
+                    <button type="submit" className="primary-btn">Sail</button>
                   </form>
                   <div style={{ marginTop: '0.75rem' }}>
                     {!hintOpen ? (
@@ -681,7 +751,7 @@ export default function App() {
                         Consult Navigator’s Clue (-10 pts)
                       </button>
                     ) : (
-                      <p style={{ background: 'rgba(24, 54, 71, 0.65)', border: '1px solid rgba(143, 198, 219, 0.3)', padding: '0.6rem 0.85rem', borderRadius: '8px', color: '#bce0ee', fontSize: '0.92rem' }}>
+                      <p style={{ background: '#143040', border: '1px solid #356c87', padding: '0.6rem 0.85rem', borderRadius: '8px', color: '#bce0ee', fontSize: '0.92rem' }}>
                         Clue: {q.hint}
                       </p>
                     )}
@@ -690,7 +760,7 @@ export default function App() {
               ) : (
                 <div>
                   {revealed.matchedAnswer ? (
-                    <div style={{ background: 'rgba(20, 56, 72, 0.8)', border: '1px solid #63c5e6', borderRadius: '10px', padding: '1rem', marginBottom: '1rem' }}>
+                    <div style={{ background: '#143848', border: '1px solid #63c5e6', borderRadius: '10px', padding: '1rem', marginBottom: '1rem' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <strong style={{ fontSize: '1.2rem', color: '#f0f8fc' }}>
                           {revealed.matchedAnswer.canonical}
@@ -706,14 +776,14 @@ export default function App() {
                       <p style={{ color: '#cbe5f0', fontSize: '0.95rem' }}>{revealed.matchedAnswer.fact}</p>
                     </div>
                   ) : (
-                    <div style={{ background: 'rgba(127, 29, 29, 0.45)', border: '1px solid #f87171', borderRadius: '10px', padding: '1rem', marginBottom: '1rem', color: '#fecaca', fontWeight: 600 }}>
+                    <div style={{ background: '#451a1a', border: '1px solid #f87171', borderRadius: '10px', padding: '1rem', marginBottom: '1rem', color: '#fecaca', fontWeight: 600 }}>
                       {revealed.userAnswer ? `"${revealed.userAnswer}" was not found on our charts.` : 'The hourglass ran out!'}
                     </div>
                   )}
 
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem', marginBottom: '1rem' }}>
                                         {[...q.answers].sort((a, b) => a.rarity - b.rarity).filter((_, i) => i === 0 || i === 2 || i === 4 || i === 6).map((ans) => (
-                      <div key={ans.canonical} style={{ display: 'flex', justifyContent: 'space-between', padding: '0.45rem 0.75rem', background: 'rgba(10, 24, 33, 0.75)', border: '1px solid rgba(143, 198, 219, 0.22)', borderRadius: '8px', fontSize: '0.88rem' }}>
+                      <div key={ans.canonical} style={{ display: 'flex', justifyContent: 'space-between', padding: '0.45rem 0.75rem', background: '#0a1821', border: '1px solid #2b5c73', borderRadius: '8px', fontSize: '0.88rem' }}>
                         <span>{ans.canonical}</span>
                         <strong style={{ color: '#7cd0ec' }}>{ans.rarity}</strong>
                       </div>
@@ -721,7 +791,7 @@ export default function App() {
                   </div>
 
                   <button onClick={nextPrompt} className="primary-btn" style={{ width: '100%' }}>
-                    {currentIndex + 1 < deck.length ? 'Next Leg of Voyage' : 'Open Captain’s Log'}
+                    {currentIndex + 1 < deck.length ? `Continue to ${CIRCUIT_WAYPOINTS[currentIndex + 1].label}` : 'Open Captain’s Log'}
                   </button>
                 </div>
               )}
@@ -729,8 +799,7 @@ export default function App() {
           </div>
         )}
 
-
-                {view === 'summary' && (
+        {view === 'summary' && (
           <div className="nautical-card" style={{ maxWidth: '720px', margin: '0 auto' }}>
             <h2 style={{ fontSize: '1.9rem', textAlign: 'center', marginBottom: '0.35rem' }}>
               Captain’s Voyage Report
@@ -740,11 +809,11 @@ export default function App() {
             </p>
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', textAlign: 'center', marginBottom: '1.5rem' }}>
-              <div style={{ background: 'rgba(10, 24, 33, 0.8)', border: '1px solid rgba(143, 198, 219, 0.25)', borderRadius: '12px', padding: '1rem' }}>
+              <div style={{ background: '#0a1821', border: '1px solid #2b5c73', borderRadius: '12px', padding: '1rem' }}>
                 <p style={{ fontSize: '0.78rem', textTransform: 'uppercase', letterSpacing: '0.1em', color: '#8fd4ec' }}>Total Rarity</p>
                 <p className="font-display" style={{ fontSize: '2.2rem', fontWeight: 800, color: '#63c5e6' }}>{totalScore}</p>
               </div>
-              <div style={{ background: 'rgba(10, 24, 33, 0.8)', border: '1px solid rgba(143, 198, 219, 0.25)', borderRadius: '12px', padding: '1rem' }}>
+              <div style={{ background: '#0a1821', border: '1px solid #2b5c73', borderRadius: '12px', padding: '1rem' }}>
                 <p style={{ fontSize: '0.78rem', textTransform: 'uppercase', letterSpacing: '0.1em', color: '#8fd4ec' }}>Avg AP Rating</p>
                 <p className="font-display" style={{ fontSize: '2.2rem', fontWeight: 800, color: '#e6f4fa' }}>{avgAP} / 5</p>
               </div>
@@ -756,7 +825,7 @@ export default function App() {
                 return (
                   <div
                     key={i}
-                    style={{ background: 'rgba(10, 24, 33, 0.85)', border: '1px solid rgba(143, 198, 219, 0.25)', borderRadius: '10px', overflow: 'hidden' }}
+                    style={{ background: '#0a1821', border: '1px solid #2b5c73', borderRadius: '10px', overflow: 'hidden' }}
                   >
                     <button
                       onClick={() => setExpandedReportIdx(isOpen ? null : i)}
@@ -787,7 +856,7 @@ export default function App() {
                     </button>
 
                     {isOpen && (
-                      <div style={{ padding: '0.85rem 1rem', borderTop: '1px solid rgba(143, 198, 219, 0.18)', background: 'rgba(7, 17, 24, 0.9)' }}>
+                      <div style={{ padding: '0.85rem 1rem', borderTop: '1px solid #224a5e', background: '#071219' }}>
                         <p style={{ fontSize: '0.85rem', color: '#b4d6e4', marginBottom: '0.65rem' }}>
                           <strong>Prompt:</strong> {item.question.prompt}
                         </p>
@@ -803,8 +872,8 @@ export default function App() {
                                   style={{
                                     padding: '0.55rem 0.75rem',
                                     borderRadius: '8px',
-                                    background: isPicked ? 'rgba(56, 152, 184, 0.25)' : 'rgba(15, 36, 48, 0.75)',
-                                    border: isPicked ? '1px solid #63c5e6' : '1px solid rgba(143, 198, 219, 0.16)',
+                                    background: isPicked ? '#183d4f' : '#0d222e',
+                                    border: isPicked ? '1px solid #63c5e6' : '1px solid #224a5e',
                                   }}
                                 >
                                   <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, fontSize: '0.88rem' }}>
@@ -838,9 +907,10 @@ export default function App() {
           </div>
         )}
 
-        {view === 'logbook' && (
+
+                {view === 'logbook' && (
           <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(143, 198, 219, 0.25)', paddingBottom: '0.75rem', marginBottom: '1.25rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #2b5c73', paddingBottom: '0.75rem', marginBottom: '1.25rem' }}>
               <h1 style={{ fontSize: '2rem' }}>The Scholar’s Atlas</h1>
               <strong style={{ color: '#7cd0ec' }}>
                 {totalUnlocked}/{totalDiscoverable} Charted
@@ -908,12 +978,12 @@ export default function App() {
                       </button>
 
                       {open && (
-                        <div style={{ padding: '1rem 1.25rem', borderTop: '1px solid rgba(143, 198, 219, 0.2)' }}>
+                        <div style={{ padding: '1rem 1.25rem', borderTop: '1px solid #224a5e' }}>
                           {subQs.map((item) => (
                             <div key={item.id} style={{ marginBottom: '1rem' }}>
                               <p style={{ fontWeight: 600, marginBottom: '0.5rem', color: '#cbe5f0' }}>{item.prompt}</p>
                               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '0.5rem' }}>
-                                                                {item.answers
+                                {item.answers
                                   .slice()
                                   .sort((a, b) => a.rarity - b.rarity)
                                   .filter((ans) => {
@@ -926,7 +996,7 @@ export default function App() {
                                   .map((ans) => {
                                     const isUnl = !!unlocked[`${item.id}::${ans.canonical}`];
                                     return isUnl ? (
-                                      <div key={ans.canonical} style={{ padding: '0.75rem', background: 'rgba(10, 24, 33, 0.85)', border: '1px solid #3da4c7', borderRadius: '8px' }}>
+                                      <div key={ans.canonical} style={{ padding: '0.75rem', background: '#0a1821', border: '1px solid #3da4c7', borderRadius: '8px' }}>
                                         <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700 }}>
                                           <span style={{ color: '#e6f4fa' }}>{ans.canonical}</span>
                                           <span style={{ color: '#7cd0ec' }}>{ans.rarity}</span>
@@ -934,7 +1004,7 @@ export default function App() {
                                         <p style={{ fontSize: '0.82rem', color: '#9ec4d4', marginTop: '0.25rem' }}>{ans.fact}</p>
                                       </div>
                                     ) : (
-                                      <div key={ans.canonical} style={{ padding: '0.75rem', background: 'rgba(8, 19, 27, 0.6)', border: '1px solid rgba(143, 198, 219, 0.15)', borderRadius: '8px', color: '#6b93a6', fontSize: '0.88rem' }}>
+                                      <div key={ans.canonical} style={{ padding: '0.75rem', background: '#08131b', border: '1px solid #1d3f52', borderRadius: '8px', color: '#6b93a6', fontSize: '0.88rem' }}>
                                         Uncharted Territory — Rarity {ans.rarity}
                                       </div>
                                     );
@@ -958,7 +1028,3 @@ export default function App() {
     </div>
   );
 }
-
-                                
-                                
-
