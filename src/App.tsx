@@ -55,21 +55,58 @@ function editDistance(a: string, b: string): number {
 
 function TallShipSVG() {
   return (
-    <svg width="68" height="64" viewBox="0 0 120 110" fill="none" xmlns="http://w3.org">
-      <path d="M18 76 C35 88, 85 88, 106 72 L94 92 C70 96, 40 96, 24 90 Z" fill="#4a2c16" stroke="#241206" strokeWidth="3" />
-      <line x1="104" y1="74" x2="118" y2="62" stroke="#241206" strokeWidth="3" />
-      <line x1="42" y1="24" x2="42" y2="78" stroke="#241206" strokeWidth="3" />
-      <line x1="66" y1="12" x2="66" y2="78" stroke="#241206" strokeWidth="3.5" />
-      <line x1="86" y1="28" x2="86" y2="76" stroke="#241206" strokeWidth="2.5" />
-      <path d="M42 26 Q56 38 42 52 Q30 40 42 26 Z" fill="#fcf6e6" stroke="#3b1f0e" strokeWidth="2" />
-      <path d="M42 52 Q58 63 42 74 Q28 63 42 52 Z" fill="#f5e6c8" stroke="#3b1f0e" strokeWidth="2" />
-      <path d="M66 15 Q86 30 66 46 Q52 30 66 15 Z" fill="#fcf6e6" stroke="#3b1f0e" strokeWidth="2.2" />
-      <path d="M66 46 Q88 60 66 74 Q50 60 66 46 Z" fill="#f5e6c8" stroke="#3b1f0e" strokeWidth="2.2" />
-      <path d="M86 30 Q100 44 86 58 Q76 44 86 30 Z" fill="#fcf6e6" stroke="#3b1f0e" strokeWidth="2" />
-      <path d="M66 12 L52 16 L66 20 Z" fill="#6b1d14" />
+    <svg width="86" height="76" viewBox="0 0 160 140" fill="none" xmlns="http://w3.org">
+      {/* Hull & Bowsprit */}
+      <path d="M22 95 L132 92 L152 78 L134 96 L120 112 C90 116, 48 116, 28 110 L18 96 Z" fill="#3b2210" stroke="#1f1006" strokeWidth="2.5" />
+      <path d="M26 101 L126 99" stroke="#d4b075" strokeWidth="1.5" strokeDasharray="4 3" />
+      <line x1="132" y1="92" x2="156" y2="75" stroke="#1f1006" strokeWidth="2.5" />
+      {/* 3 Masts */}
+      <line x1="48" y1="28" x2="48" y2="95" stroke="#1f1006" strokeWidth="2.5" />
+      <line x1="82" y1="14" x2="82" y2="94" stroke="#1f1006" strokeWidth="3" />
+      <line x1="112" y1="30" x2="112" y2="93" stroke="#1f1006" strokeWidth="2.5" />
+      {/* Rigging lines */}
+      <line x1="22" y1="95" x2="48" y2="28" stroke="#4a2c16" strokeWidth="1" />
+      <line x1="48" y1="28" x2="82" y2="14" stroke="#4a2c16" strokeWidth="1" />
+      <line x1="82" y1="14" x2="112" y2="30" stroke="#4a2c16" strokeWidth="1" />
+      <line x1="112" y1="30" x2="154" y2="76" stroke="#4a2c16" strokeWidth="1" />
+      {/* Mizzen Sails */}
+      <path d="M48 32 Q64 43 48 56 Q36 44 48 32 Z" fill="#fcf6e6" stroke="#2b180a" strokeWidth="1.8" />
+      <path d="M48 58 Q66 70 48 84 Q34 71 48 58 Z" fill="#f3e3c2" stroke="#2b180a" strokeWidth="1.8" />
+      {/* Main Sails */}
+      <path d="M82 18 Q104 33 82 50 Q66 34 82 18 Z" fill="#fcf6e6" stroke="#2b180a" strokeWidth="2" />
+      <path d="M82 52 Q106 68 82 86 Q64 69 82 52 Z" fill="#f3e3c2" stroke="#2b180a" strokeWidth="2" />
+      {/* Fore Sails & Jib */}
+      <path d="M112 34 Q130 46 112 60 Q100 47 112 34 Z" fill="#fcf6e6" stroke="#2b180a" strokeWidth="1.8" />
+      <path d="M112 62 Q132 74 112 87 Q98 74 112 62 Z" fill="#f3e3c2" stroke="#2b180a" strokeWidth="1.8" />
+      <path d="M116 36 L148 76 L116 74 Z" fill="#fcf6e6" stroke="#2b180a" strokeWidth="1.5" />
+      {/* Crimson Pennant */}
+      <path d="M82 14 L64 18 L82 22 Z" fill="#6b1d14" />
+      {/* Ink Waves */}
+      <path d="M12 118 Q32 113 52 118 T92 118 T136 118" stroke="#2b4c5e" strokeWidth="2" fill="none" />
     </svg>
   );
 }
+
+function HourglassSVG({ secondsLeft, totalSeconds = 25 }: { secondsLeft: number; totalSeconds?: number }) {
+  const pct = Math.max(0, Math.min(1, secondsLeft / totalSeconds));
+  const topHeight = 14 * pct;
+  const bottomHeight = 14 * (1 - pct);
+  return (
+    <svg width="26" height="32" viewBox="0 0 32 40" fill="none" xmlns="http://w3.org">
+      <rect x="4" y="2" width="24" height="3.5" rx="1.5" fill="#5c3a1e" />
+      <rect x="4" y="34.5" width="24" height="3.5" rx="1.5" fill="#5c3a1e" />
+      <path d="M7 5.5 L25 5.5 L18 20 L25 34.5 L7 34.5 L14 20 Z" fill="#fffdf7" stroke="#5c3a1e" strokeWidth="2" />
+      {pct > 0 && (
+        <rect x="9" y={19 - topHeight} width="14" height={topHeight} fill="#c88a32" />
+      )}
+      {pct > 0 && pct < 1 && (
+        <line x1="16" y1="20" x2="16" y2="34" stroke="#c88a32" strokeWidth="1.5" strokeDasharray="2 2" />
+      )}
+      <rect x="8" y={34 - bottomHeight} width="16" height={bottomHeight} fill="#c88a32" />
+    </svg>
+  );
+}
+
 
 
 export default function App() {
