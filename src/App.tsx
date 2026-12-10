@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { Play, BookOpen, Compass, Anchor, MapPin } from 'lucide-react';
 import {
   INITIAL_QUESTIONS,
   AP_SUBJECT_CATEGORIES,
@@ -10,39 +9,78 @@ import {
 } from './questionData';
 
 type GameMode = 'normal' | 'daily' | 'subject' | 'era';
-type ViewState = 'home' | 'playing' | 'summary' | 'logbook';
+type ViewState = 'home' | 'expedition-setup' | 'playing' | 'summary' | 'logbook';
 
 interface RoundResult {
   question: QuestionItem;
   userAnswer: string;
   matchedAnswer: AnswerOption | null;
+  autoCorrected: boolean;
   finalRarity: number;
   apScore: number;
   rankTitle: string;
-  usedHint: boolean;
-  isNewDiscovery: boolean;
+  crashed: boolean;
 }
 
 const RANKS = [
-  { tier: 1, min: 1, max: 25, title: 'Harbor Lookout', port: 'Lisbon & Spain', x: 26 },
-  { tier: 2, min: 26, max: 50, title: 'Atlantic Navigator', port: 'Bordeaux & France', x: 43 },
-  { tier: 3, min: 51, max: 75, title: 'Continental Explorer', port: 'Hamburg & Germany', x: 61 },
-  { tier: 4, min: 76, max: 90, title: 'Imperial Cartographer', port: 'Vienna & Constantinople', x: 78 },
-  { tier: 5, min: 91, max: 100, title: '5-Score Grand Admiral', port: 'Terra Incognita', x: 93 },
+  { tier: 1, min: 1, max: 20, title: 'Harbor Lookout', port: 'Spain' },
+  { tier: 2, min: 21, max: 40, title: 'Atlantic Navigator', port: 'France' },
+  { tier: 3, min: 41, max: 60, title: 'Continental Explorer', port: 'Germany' },
+  { tier: 4, min: 61, max: 80, title: 'Imperial Cartographer', port: 'Constantinople' },
+  { tier: 5, min: 81, max: 100, title: '5-Score Grand Admiral', port: 'Terra Incognita' },
 ];
 
 function getRank(rarity: number) {
   const found = RANKS.find((t) => rarity >= t.min && rarity <= t.max) || RANKS[0];
-  return { apScore: found.tier, rankTitle: found.title, port: found.port, x: found.x };
+  return { apScore: found.tier, rankTitle: found.title, port: found.port };
 }
 
 function normalize(str: string) {
   return str.toLowerCase().replace(/[^a-z0-9\s]/g, '').replace(/\s+/g, ' ').trim();
 }
 
+function editDistance(a: string, b: string): number {
+  const dp = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) dp[0][j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      dp[i][j] =
+        a[i - 1] === b[j - 1]
+          ? dp[i - 1][j - 1]
+          : 1 + Math.min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1]);
+    }
+  }
+  return dp[a.length][b.length];
+}
+
+function TallShipSVG() {
+  return (
+    <svg width="68" height="64" viewBox="0 0 120 110" fill="none" xmlns="http://w3.org">
+      <path d="M18 76 C35 88, 85 88, 106 72 L94 92 C70 96, 40 96, 24 90 Z" fill="#4a2c16" stroke="#241206" strokeWidth="3" />
+      <line x1="104" y1="74" x2="118" y2="62" stroke="#241206" strokeWidth="3" />
+      <line x1="42" y1="24" x2="42" y2="78" stroke="#241206" strokeWidth="3" />
+      <line x1="66" y1="12" x2="66" y2="78" stroke="#241206" strokeWidth="3.5" />
+      <line x1="86" y1="28" x2="86" y2="76" stroke="#241206" strokeWidth="2.5" />
+      <path d="M42 26 Q56 38 42 52 Q30 40 42 26 Z" fill="#fcf6e6" stroke="#3b1f0e" strokeWidth="2" />
+      <path d="M42 52 Q58 63 42 74 Q28 63 42 52 Z" fill="#f5e6c8" stroke="#3b1f0e" strokeWidth="2" />
+      <path d="M66 15 Q86 30 66 46 Q52 30 66 15 Z" fill="#fcf6e6" stroke="#3b1f0e" strokeWidth="2.2" />
+      <path d="M66 46 Q88 60 66 74 Q50 60 66 46 Z" fill="#f5e6c8" stroke="#3b1f0e" strokeWidth="2.2" />
+      <path d="M86 30 Q100 44 86 58 Q76 44 86 30 Z" fill="#fcf6e6" stroke="#3b1f0e" strokeWidth="2" />
+      <path d="M66 12 L52 16 L66 20 Z" fill="#6b1d14" />
+    </svg>
+  );
+}
+
+
 export default function App() {
   const [view, setView] = useState<ViewState>('home');
   const [mode, setMode] = useState<GameMode>('normal');
+  const [apCount, setApCount] = useState<number>(3);
+  const [myAPClasses, setMyAPClasses] = useState<string[]>([
+    'AP United States History',
+    'AP Biology',
+    'AP Calculus AB',
+  ]);
   const [selectedCategory, setSelectedCategory] = useState<APCategory | 'ALL'>('ALL');
   const [selectedSubject, setSelectedSubject] = useState('ALL');
   const [selectedEra, setSelectedEra] = useState<EraTag>('Pre-1750');
@@ -52,7 +90,7 @@ export default function App() {
   const [inputVal, setInputVal] = useState('');
   const [hintOpen, setHintOpen] = useState(false);
   const [revealed, setRevealed] = useState<RoundResult | null>(null);
-  const [shipProgress, setShipProgress] = useState(6);
+  const [shipX, setShipX] = useState(8);
   const [history, setHistory] = useState<RoundResult[]>([]);
   const [copied, setCopied] = useState(false);
   const [logSearch, setLogSearch] = useState('');
@@ -94,38 +132,82 @@ export default function App() {
     return () => clearInterval(id);
   }, [view, revealed, timeLeft]);
 
-  const startGame = (chosen: GameMode) => {
+  const handleCountChange = (count: number) => {
+    const clamped = Math.max(1, Math.min(10, count));
+    setApCount(clamped);
+    const available = Object.keys(AP_SUBJECT_CATEGORIES);
+    setMyAPClasses((prev) => {
+      const next = [...prev];
+      while (next.length < clamped) {
+        const unused = available.find((s) => !next.includes(s)) || available[0];
+        next.push(unused);
+      }
+      return next.slice(0, clamped);
+    });
+  };
+
+  const buildSevenQuestionDeck = (pool: QuestionItem[], seeded: boolean) => {
+    let working = [...pool];
+    if (working.length === 0) working = [...INITIAL_QUESTIONS];
+
+    if (seeded) {
+      const todayKey = new Date().toLocaleDateString('en-CA');
+      let seed = todayKey.split('').reduce((a, c) => a * 31 + c.charCodeAt(0), 17);
+      working.sort(() => {
+        seed = (seed * 16807) % 2147483647;
+        return (seed % 3) - 1;
+      });
+    } else {
+      working.sort(() => Math.random() - 0.5);
+    }
+
+    const result: QuestionItem[] = [];
+    const usedIds = new Set<string>();
+    for (const q of working) {
+      if (!usedIds.has(q.id)) {
+        result.push(q);
+        usedIds.add(q.id);
+      }
+      if (result.length === 7) break;
+    }
+    if (result.length < 7) {
+      const extras = [...INITIAL_QUESTIONS].sort(() => Math.random() - 0.5);
+      for (const q of extras) {
+        if (!usedIds.has(q.id)) {
+          result.push(q);
+          usedIds.add(q.id);
+        }
+        if (result.length === 7) break;
+      }
+    }
+    return result.slice(0, 7);
+  };
+
+  const startGame = (chosen: GameMode, customSubjects?: string[]) => {
     setMode(chosen);
     let pool = [...INITIAL_QUESTIONS];
-    if (chosen === 'subject') {
+
+    if (customSubjects && customSubjects.length > 0) {
+      pool = pool.filter((q) => customSubjects.includes(q.subject));
+    } else if (chosen === 'subject') {
       if (selectedSubject !== 'ALL') pool = pool.filter((q) => q.subject === selectedSubject);
       else if (selectedCategory !== 'ALL')
         pool = pool.filter((q) => AP_SUBJECT_CATEGORIES[q.subject] === selectedCategory);
     } else if (chosen === 'era') {
       pool = pool.filter((q) => q.era === selectedEra);
     }
-    if (pool.length === 0) pool = [...INITIAL_QUESTIONS];
 
-    if (chosen === 'daily') {
-      let seed = new Date().toISOString().slice(0, 10).split('').reduce((a, c) => a * 31 + c.charCodeAt(0), 7);
-      pool.sort(() => {
-        seed = (seed * 16807) % 2147483647;
-        return (seed % 3) - 1;
-      });
-    } else {
-      pool.sort(() => Math.random() - 0.5);
-    }
-
-    setDeck(pool.slice(0, 7));
+    const seven = buildSevenQuestionDeck(pool, chosen === 'daily');
+    setDeck(seven);
     setCurrentIndex(0);
     setTimeLeft(25);
     setInputVal('');
     setHintOpen(false);
     setRevealed(null);
-    setShipProgress(6);
+    setShipX(8);
     setHistory([]);
     setView('playing');
-    setTimeout(() => inputRef.current?.focus(), 50);
+    setTimeout(() => inputRef.current?.focus(), 60);
   };
 
   const submitAnswer = (timedOut = false) => {
@@ -133,25 +215,54 @@ export default function App() {
     const q = deck[currentIndex];
     if (!q) return;
     const cleaned = timedOut ? '' : normalize(inputVal);
-    const matched = cleaned
-      ? q.answers.find((a) => [a.canonical, ...(a.aliases || [])].map(normalize).includes(cleaned)) || null
-      : null;
+
+    let matched: AnswerOption | null = null;
+    let autoCorrected = false;
+
+    if (cleaned) {
+      for (const ans of q.answers) {
+        const candidates = [ans.canonical, ...(ans.aliases || [])].map(normalize);
+        if (candidates.includes(cleaned)) {
+          matched = ans;
+          break;
+        }
+      }
+      if (!matched && cleaned.length >= 4) {
+        for (const ans of q.answers) {
+          const candidates = [ans.canonical, ...(ans.aliases || [])].map(normalize);
+          const maxEdits = cleaned.length >= 7 ? 2 : 1;
+          if (candidates.some((c) => editDistance(cleaned, c) <= maxEdits)) {
+            matched = ans;
+            autoCorrected = true;
+            break;
+          }
+        }
+      }
+    }
 
     let finalRarity = 0;
     let apScore = 0;
-    let rankTitle = 'Shipwrecked at Harbor';
-    let isNewDiscovery = false;
-    let targetX = 8;
+    let rankTitle = 'Shipwrecked at Reef';
+    let crashed = true;
+    let targetX = 24;
 
     if (matched) {
-      finalRarity = Math.max(1, matched.rarity - (hintOpen ? 10 : 0));
+      const raw = matched.rarity - (hintOpen ? 10 : 0);
+      finalRarity = Math.max(10, Math.round(raw / 10) * 10);
       const r = getRank(finalRarity);
       apScore = r.apScore;
       rankTitle = r.rankTitle;
-      targetX = Math.min(94, Math.max(18, 12 + finalRarity * 0.82));
+
+      if (finalRarity <= 10) {
+        crashed = true;
+        targetX = 28;
+      } else {
+        crashed = false;
+        targetX = Math.min(92, 22 + finalRarity * 0.7);
+      }
+
       const key = `${q.id}::${matched.canonical}`;
       if (!unlocked[key]) {
-        isNewDiscovery = true;
         setUnlocked((prev) => ({ ...prev, [key]: true }));
       }
     }
@@ -160,16 +271,16 @@ export default function App() {
       question: q,
       userAnswer: timedOut ? '' : inputVal.trim(),
       matchedAnswer: matched,
+      autoCorrected,
       finalRarity,
       apScore,
       rankTitle,
-      usedHint: hintOpen,
-      isNewDiscovery,
+      crashed,
     };
-    setShipProgress(6);
+    setShipX(8);
     setRevealed(res);
     setHistory((prev) => [...prev, res]);
-    setTimeout(() => setShipProgress(targetX), 80);
+    setTimeout(() => setShipX(targetX), 70);
   };
 
   const nextPrompt = () => {
@@ -179,11 +290,11 @@ export default function App() {
       setInputVal('');
       setHintOpen(false);
       setRevealed(null);
-      setShipProgress(6);
-      setTimeout(() => inputRef.current?.focus(), 50);
+      setShipX(8);
+      setTimeout(() => inputRef.current?.focus(), 60);
     } else {
       if (mode === 'daily') {
-        const today = new Date().toISOString().slice(0, 10);
+        const today = new Date().toLocaleDateString('en-CA');
         if (daily.lastDate !== today) setDaily({ lastDate: today, streak: daily.streak + 1 });
       }
       setView('summary');
@@ -198,7 +309,7 @@ export default function App() {
 
   const copyShare = () => {
     const grid = history
-      .map((r) => (!r.matchedAnswer ? '⚓' : r.apScore >= 4 ? '🧭' : '⛵'))
+      .map((r) => (r.crashed ? '💥' : r.apScore >= 4 ? '🧭' : '⛵'))
       .join('');
     navigator.clipboard.writeText(`📜 APillion Voyage\nScore: ${totalScore} pts | Avg AP: ${avgAP}/5\n${grid}`);
     setCopied(true);
@@ -212,98 +323,85 @@ export default function App() {
   const voyageInfo = revealed?.matchedAnswer ? getRank(revealed.finalRarity) : null;
 
   return (
-    <div className="min-h-screen parchment-bg text-[#2c1a0e] flex flex-col border-[10px] border-double border-[#5c3a1e]">
-      <header className="border-b-2 border-[#7c5028]/50 bg-[#e6cb99]/80 backdrop-blur sticky top-0 z-30">
-        <div className="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
-          <button onClick={() => setView('home')} className="flex items-center gap-2.5">
-            <span className="w-9 h-9 rounded-full bg-[#6b1d14] border-2 border-[#c8963e] flex items-center justify-center text-[#f7e7c4] font-display font-bold shadow">
-              <Compass className="w-5 h-5" />
-            </span>
-            <span className="font-display font-bold text-2xl tracking-wider text-[#3b1f0e]">APillion</span>
+    <div>
+      <header>
+        <div>
+          <button onClick={() => setView('home')}>
+            <span>🧭 APillion</span>
           </button>
-          <nav className="flex items-center gap-2">
+          <nav>
             <button
               onClick={() => setView('home')}
-              className={`px-4 py-1.5 rounded-md font-display text-sm font-bold border transition ${
-                view !== 'logbook'
-                  ? 'bg-[#6b1d14] text-[#fbf3dc] border-[#42100a] shadow'
-                  : 'bg-[#f4e4c1] text-[#4a2c16] border-[#8c5e32]'
-              }`}
+              className={view !== 'logbook' ? 'active-nav' : ''}
             >
               Voyage
             </button>
             <button
               onClick={() => setView('logbook')}
-              className={`px-4 py-1.5 rounded-md font-display text-sm font-bold border flex items-center gap-1.5 transition ${
-                view === 'logbook'
-                  ? 'bg-[#6b1d14] text-[#fbf3dc] border-[#42100a] shadow'
-                  : 'bg-[#f4e4c1] text-[#4a2c16] border-[#8c5e32]'
-              }`}
+              className={view === 'logbook' ? 'active-nav' : ''}
             >
-              <BookOpen className="w-4 h-4" />
-              <span>Atlas ({totalUnlocked}/{totalDiscoverable})</span>
+              Atlas ({totalUnlocked}/{totalDiscoverable})
             </button>
           </nav>
         </div>
       </header>
 
-      <main className="flex-1 max-w-5xl w-full mx-auto px-4 py-8">
+      <main>
         {view === 'home' && (
-          <div className="space-y-8">
-            <div className="text-center max-w-2xl mx-auto space-y-2 border-y-2 border-double border-[#7c5028]/60 py-6">
-              <p className="font-display text-xs uppercase tracking-[0.25em] text-[#7a2318] font-bold">
+          <div>
+            <div className="hero-banner">
+              <p style={{ fontSize: '0.85rem', letterSpacing: '0.2em', textTransform: 'uppercase', color: '#7a2318', fontWeight: 700 }}>
                 Cartography of the 38 AP Courses
               </p>
-              <h1 className="font-display text-4xl sm:text-5xl font-bold text-[#2b1608]">
-                Chart Your AP Voyage
-              </h1>
-              <p className="text-lg italic text-[#4e311a]">
-                Board your answer aboard the scholar’s galleon. Common answers dock in Spain; obscure deep cuts sail to Germany and beyond.
+              <h1>Chart Your AP Voyage</h1>
+              <p style={{ maxWidth: '640px', margin: '0.5rem auto 0', fontStyle: 'italic', color: '#4e311a' }}>
+                Launch your answer aboard our scholar’s galleon. Common 10-point answers hit the reef before Spain; rare deep cuts sail to Germany and beyond.
               </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              <div className="rounded-lg bg-[#f7ebd2]/90 border-2 border-[#7c5028] p-6 shadow-md flex flex-col justify-between">
-                <div>
-                  <h2 className="font-display text-xl font-bold text-[#3a1e0d]">Grand Expedition (All Subjects)</h2>
-                  <p className="text-base text-[#5a3920] mt-1">7 prompts across the entire AP world map.</p>
-                </div>
+            <div className="card-grid">
+              <div className="parchment-card">
+                <h2>Grand Expedition</h2>
+                <p style={{ marginTop: '0.5rem', color: '#5a3920' }}>
+                  Select how many AP classes you take, choose your exact courses, and sail a custom 7-question voyage.
+                </p>
                 <button
-                  onClick={() => startGame('normal')}
-                  className="mt-5 w-full py-2.5 rounded bg-[#6b1d14] hover:bg-[#52140d] text-[#fbf3dc] font-display font-bold tracking-wide shadow"
+                  onClick={() => setView('expedition-setup')}
+                  className="primary-btn"
+                  style={{ width: '100%', marginTop: '1.25rem' }}
                 >
-                  Set Sail
+                  Configure Grand Expedition
                 </button>
               </div>
 
-              <div className="rounded-lg bg-[#f7ebd2]/90 border-2 border-[#9e6b24] p-6 shadow-md flex flex-col justify-between">
-                <div>
-                  <div className="flex justify-between items-center">
-                    <h2 className="font-display text-xl font-bold text-[#3a1e0d]">Daily Dispatch</h2>
-                    <span className="text-xs font-display font-bold px-2 py-0.5 rounded bg-[#d9b679] text-[#3a1e0d]">
-                      Streak: {daily.streak}d
-                    </span>
-                  </div>
-                  <p className="text-base text-[#5a3920] mt-1">Same 7 charted prompts for every scholar today.</p>
+              <div className="parchment-card">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <h2>Daily Dispatch</h2>
+                  <span style={{ fontSize: '0.85rem', fontWeight: 700, padding: '0.2rem 0.5rem', background: '#dfc088', borderRadius: '4px' }}>
+                    Streak: {daily.streak}d
+                  </span>
                 </div>
+                <p style={{ marginTop: '0.5rem', color: '#5a3920' }}>
+                  A new 7-question voyage generated automatically every day for all scholars.
+                </p>
                 <button
                   onClick={() => startGame('daily')}
-                  className="mt-5 w-full py-2.5 rounded bg-[#8c5819] hover:bg-[#704410] text-[#fbf3dc] font-display font-bold tracking-wide shadow"
+                  className="primary-btn"
+                  style={{ width: '100%', marginTop: '1.25rem', background: '#8c5819' }}
                 >
                   Board Daily Ship
                 </button>
               </div>
 
-              <div className="rounded-lg bg-[#f7ebd2]/90 border-2 border-[#7c5028] p-6 shadow-md space-y-3">
-                <h2 className="font-display text-xl font-bold text-[#3a1e0d]">Course Expedition</h2>
-                <div className="grid grid-cols-2 gap-2">
+              <div className="parchment-card">
+                <h2>Course Expedition</h2>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem', marginTop: '0.75rem' }}>
                   <select
                     value={selectedCategory}
                     onChange={(e) => {
                       setSelectedCategory(e.target.value as APCategory | 'ALL');
                       setSelectedSubject('ALL');
                     }}
-                    className="bg-[#efe0be] border border-[#7c5028] rounded px-3 py-2 text-sm text-[#2c1a0e]"
                   >
                     <option value="ALL">All Disciplines</option>
                     <option value="STEM">STEM</option>
@@ -314,7 +412,6 @@ export default function App() {
                   <select
                     value={selectedSubject}
                     onChange={(e) => setSelectedSubject(e.target.value)}
-                    className="bg-[#efe0be] border border-[#7c5028] rounded px-3 py-2 text-sm text-[#2c1a0e]"
                   >
                     <option value="ALL">Any AP Course</option>
                     {Array.from(new Set(INITIAL_QUESTIONS.map((item) => item.subject))).map((sub) => (
@@ -324,18 +421,19 @@ export default function App() {
                 </div>
                 <button
                   onClick={() => startGame('subject')}
-                  className="w-full py-2.5 rounded bg-[#3b2514] hover:bg-[#29190d] text-[#fbf3dc] font-display font-bold text-sm"
+                  className="primary-btn"
+                  style={{ width: '100%', marginTop: '1rem', background: '#3b2514' }}
                 >
                   Chart Course
                 </button>
               </div>
 
-              <div className="rounded-lg bg-[#f7ebd2]/90 border-2 border-[#7c5028] p-6 shadow-md space-y-3">
-                <h2 className="font-display text-xl font-bold text-[#3a1e0d]">Chronological Era</h2>
+              <div className="parchment-card">
+                <h2>Chronological Era</h2>
                 <select
                   value={selectedEra}
                   onChange={(e) => setSelectedEra(e.target.value as EraTag)}
-                  className="w-full bg-[#efe0be] border border-[#7c5028] rounded px-3 py-2 text-sm text-[#2c1a0e]"
+                  style={{ width: '100%', marginTop: '0.75rem' }}
                 >
                   <option value="Pre-1750">Pre-1750</option>
                   <option value="1750–1900">1750–1900</option>
@@ -344,7 +442,8 @@ export default function App() {
                 </select>
                 <button
                   onClick={() => startGame('era')}
-                  className="w-full py-2.5 rounded bg-[#3b2514] hover:bg-[#29190d] text-[#fbf3dc] font-display font-bold text-sm"
+                  className="primary-btn"
+                  style={{ width: '100%', marginTop: '1rem', background: '#3b2514' }}
                 >
                   Sail Through Time
                 </button>
@@ -353,105 +452,208 @@ export default function App() {
           </div>
         )}
 
-                {view === 'playing' && q && (
-          <div className="max-w-3xl mx-auto space-y-5">
-            <div className="flex justify-between items-center bg-[#f7ebd2]/90 border-2 border-[#7c5028] rounded-lg px-5 py-2.5 font-display text-sm font-bold">
-              <span>Dispatch {currentIndex + 1} of {deck.length}</span>
-              <span className="text-[#7a2318]">Hourglass: {timeLeft}s</span>
+        {view === 'expedition-setup' && (
+          <div className="parchment-card" style={{ maxWidth: '680px', margin: '0 auto' }}>
+            <h2 style={{ fontSize: '1.75rem', marginBottom: '0.5rem' }}>Grand Expedition Roster</h2>
+            <p style={{ color: '#5a3920', marginBottom: '1.25rem' }}>
+              Set how many AP courses you are taking, then pick each class below to customize your 7-prompt voyage.
+            </p>
+
+            <div style={{ marginBottom: '1.25rem' }}>
+              <label style={{ display: 'block', fontWeight: 700, marginBottom: '0.35rem' }}>
+                How many AP classes do you have? (1–10)
+              </label>
+              <input
+                type="number"
+                min={1}
+                max={10}
+                value={apCount}
+                onChange={(e) => handleCountChange(Number(e.target.value))}
+                style={{ width: '110px', fontWeight: 700 }}
+              />
             </div>
 
-            <div className="rounded-lg bg-[#e8d2a6] border-2 border-[#6e4621] p-4 shadow-inner">
-              <div className="flex justify-between text-[11px] font-display font-bold text-[#4e311a] mb-1">
-                <span>⚓ America (Start)</span>
-                <span>🇪🇸 Spain (Common)</span>
-                <span>🇩🇪 Germany (Rare)</span>
-                <span>🧭 Terra Incognita (90+)</span>
+            <div style={{ display: 'grid', gap: '0.65rem', marginBottom: '1.5rem' }}>
+              {Array.from({ length: apCount }).map((_, idx) => (
+                <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                  <span style={{ fontWeight: 700, minWidth: '85px' }}>Class #{idx + 1}:</span>
+                  <select
+                    value={myAPClasses[idx] || allSubjects[0]}
+                    onChange={(e) => {
+                      const updated = [...myAPClasses];
+                      updated[idx] = e.target.value;
+                      setMyAPClasses(updated);
+                    }}
+                    style={{ flex: 1 }}
+                  >
+                    {allSubjects.map((sub) => (
+                      <option key={sub} value={sub}>{sub}</option>
+                    ))}
+                  </select>
+                </div>
+              ))}
+            </div>
+
+            <div style={{ display: 'flex', gap: '0.75rem' }}>
+              <button onClick={() => setView('home')} className="secondary-btn">
+                Back
+              </button>
+              <button
+                onClick={() => startGame('normal', myAPClasses)}
+                className="primary-btn"
+                style={{ flex: 1 }}
+              >
+                Set Sail With Selected Classes (7 Prompts)
+              </button>
+            </div>
+          </div>
+        )}
+
+
+                {view === 'playing' && q && (
+          <div style={{ maxWidth: '780px', margin: '0 auto' }}>
+            <div className="parchment-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.75rem 1.25rem', marginBottom: '1rem' }}>
+              <span className="font-display" style={{ fontWeight: 700 }}>
+                Dispatch {currentIndex + 1} of {deck.length}
+              </span>
+              <span className="font-display" style={{ fontWeight: 700, color: '#7a2318' }}>
+                Hourglass: {timeLeft}s
+              </span>
+            </div>
+
+            <div className="parchment-card" style={{ padding: '1rem 1.25rem', marginBottom: '1.25rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', fontWeight: 700, color: '#4e311a' }}>
+                <span>⚓ America</span>
+                <span>🪨 Reef (10)</span>
+                <span>🇪🇸 Spain (20)</span>
+                <span>🇫🇷 France (40)</span>
+                <span>🇩🇪 Germany (60+)</span>
+                <span>🧭 Terra Incognita</span>
               </div>
-              <div className="relative h-14 rounded bg-[#d5b884]/70 border border-[#8c5e32] overflow-hidden flex items-center">
-                <div className="absolute inset-x-4 border-b-2 border-dashed border-[#6b1d14]/45" />
-                {[6, 28, 60, 92].map((pos, idx) => (
+
+              <div className="voyage-sea">
+                <div style={{ position: 'absolute', left: '10%', right: '6%', top: '62%', borderBottom: '2px dashed rgba(59, 31, 14, 0.45)' }} />
+                {[8, 28, 36, 50, 64, 92].map((pos, idx) => (
                   <span
                     key={idx}
-                    style={{ left: `${pos}%` }}
-                    className="absolute -translate-x-1/2 w-2.5 h-2.5 rounded-full bg-[#6b1d14] border border-[#fbf3dc]"
+                    style={{
+                      position: 'absolute',
+                      left: `${pos}%`,
+                      top: '62%',
+                      transform: 'translate(-50%, -50%)',
+                      width: idx === 1 ? '14px' : '10px',
+                      height: idx === 1 ? '14px' : '10px',
+                      borderRadius: '50%',
+                      background: idx === 1 ? '#5c3a1e' : '#6b1d14',
+                      border: '2px solid #fcf6e6',
+                    }}
                   />
                 ))}
+
                 <div
-                  style={{ left: `${shipProgress}%`, transition: 'left 1.4s cubic-bezier(0.22, 1, 0.36, 1)' }}
-                  className="absolute -translate-x-1/2 flex flex-col items-center z-10"
+                  className={revealed ? (revealed.crashed ? 'ship-crashed' : 'ship-sailing') : 'ship-sailing'}
+                  style={{
+                    position: 'absolute',
+                    left: `${shipX}%`,
+                    top: '18%',
+                    transition: 'left 1.45s cubic-bezier(0.22, 1, 0.36, 1)',
+                    textAlign: 'center',
+                    zIndex: 10,
+                  }}
                 >
-                  <span className="text-2xl ship-bob select-none">⛵</span>
-                  {revealed?.matchedAnswer && (
-                    <span className="px-1.5 py-0.2 rounded bg-[#3b1f0e] text-[#fbf3dc] text-[10px] font-display whitespace-nowrap shadow">
-                      {revealed.matchedAnswer.canonical}
-                    </span>
+                  <TallShipSVG />
+                  {revealed && (
+                    <div style={{ fontSize: '0.72rem', fontWeight: 700, background: '#3b1f0e', color: '#fcf6e6', padding: '1px 6px', borderRadius: '4px', whiteSpace: 'nowrap' }}>
+                      {revealed.crashed ? '💥 Reef Crash!' : revealed.matchedAnswer?.canonical}
+                    </div>
                   )}
                 </div>
               </div>
+
               {revealed && (
-                <p className="text-center text-xs font-display font-bold text-[#6b1d14] mt-2">
-                  {voyageInfo
-                    ? `Your galleon reached ${voyageInfo.port}! (Rarity ${revealed.finalRarity} • AP ${revealed.apScore}/5)`
-                    : 'Your ship ran aground in harbor! (0 Rarity Points)'}
+                <p className="font-display" style={{ textAlign: 'center', fontSize: '0.9rem', fontWeight: 700, color: revealed.crashed ? '#7a2318' : '#2b5434' }}>
+                  {revealed.matchedAnswer
+                    ? revealed.crashed
+                      ? `Common answer! Your ship hit the reef before Spain (+${revealed.finalRarity} pts • AP 1/5).`
+                      : `Smooth sailing! Your galleon docked at ${voyageInfo?.port} (+${revealed.finalRarity} pts • AP ${revealed.apScore}/5).`
+                    : 'Shipwrecked at harbor! No matching chart found (0 pts).'}
                 </p>
               )}
             </div>
 
-            <div className="rounded-lg bg-[#f7ebd2]/95 border-2 border-[#7c5028] p-6 shadow-md space-y-5">
-              <div className="flex flex-wrap gap-2 text-xs font-display font-bold">
-                <span className="px-3 py-1 rounded bg-[#6b1d14] text-[#fbf3dc]">{q.subject}</span>
-                <span className="px-3 py-1 rounded bg-[#dfC492] text-[#3b1f0e] border border-[#8c5e32]">{q.era}</span>
+            <div className="parchment-card">
+              <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.75rem' }}>
+                <span style={{ background: '#6b1d14', color: '#fcf6e6', padding: '0.2rem 0.65rem', borderRadius: '4px', fontSize: '0.8rem', fontWeight: 700 }}>
+                  {q.subject}
+                </span>
+                <span style={{ background: '#dfc492', color: '#3b1f0e', padding: '0.2rem 0.65rem', borderRadius: '4px', fontSize: '0.8rem', fontWeight: 700 }}>
+                  {q.era}
+                </span>
               </div>
-              <h2 className="font-display text-2xl font-bold text-[#2b1608]">{q.prompt}</h2>
+
+              <h2 style={{ fontSize: '1.5rem', marginBottom: '1.1rem' }}>{q.prompt}</h2>
 
               {!revealed ? (
-                <div className="space-y-3">
-                  <form onSubmit={(e) => { e.preventDefault(); submitAnswer(false); }} className="flex gap-2">
+                <div>
+                  <form onSubmit={(e) => { e.preventDefault(); submitAnswer(false); }} style={{ display: 'flex', gap: '0.5rem' }}>
                     <input
                       ref={inputRef}
                       type="text"
                       value={inputVal}
                       onChange={(e) => setInputVal(e.target.value)}
                       placeholder="Inscribe your answer to launch the ship..."
-                      className="flex-1 bg-[#fbf5e6] border-2 border-[#7c5028] rounded px-4 py-2.5 text-lg text-[#2c1a0e] focus:outline-none"
+                      style={{ flex: 1 }}
                     />
-                    <button type="submit" className="px-6 py-2.5 rounded bg-[#6b1d14] hover:bg-[#4e130c] text-[#fbf3dc] font-display font-bold">
+                    <button type="submit" className="primary-btn">
                       Launch
                     </button>
                   </form>
-                  {!hintOpen ? (
-                    <button onClick={() => setHintOpen(true)} className="text-sm italic text-[#6b1d14] hover:underline">
-                      Consult Navigator’s Clue (-10 Rarity)
-                    </button>
-                  ) : (
-                    <p className="text-sm bg-[#ebd5a7] border border-[#8c5e32] p-3 rounded italic">Clue: {q.hint}</p>
-                  )}
+                  <div style={{ marginTop: '0.75rem' }}>
+                    {!hintOpen ? (
+                      <button onClick={() => setHintOpen(true)} className="secondary-btn">
+                        Consult Navigator’s Clue (-10 pts)
+                      </button>
+                    ) : (
+                      <p style={{ background: '#ebd5a7', border: '1px solid #8c5e32', padding: '0.6rem 0.85rem', borderRadius: '6px', fontStyle: 'italic' }}>
+                        Clue: {q.hint}
+                      </p>
+                    )}
+                  </div>
                 </div>
               ) : (
-                <div className="space-y-4">
+                <div>
                   {revealed.matchedAnswer ? (
-                    <div className="p-4 rounded bg-[#e5d5ad] border-2 border-[#5c3a1e] space-y-1">
-                      <div className="flex justify-between font-display font-bold text-lg text-[#3b1f0e]">
-                        <span>{revealed.matchedAnswer.canonical}</span>
-                        <span className="text-[#6b1d14]">+{revealed.finalRarity} Rarity</span>
+                    <div style={{ background: '#e5d5ad', border: '2px solid #5c3a1e', borderRadius: '8px', padding: '1rem', marginBottom: '1rem' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <strong style={{ fontSize: '1.25rem' }}>
+                          {revealed.matchedAnswer.canonical}
+                          {revealed.autoCorrected && (
+                            <span style={{ fontSize: '0.78rem', marginLeft: '0.5rem', color: '#7a2318' }}>
+                              (Auto-corrected from "{revealed.userAnswer}")
+                            </span>
+                          )}
+                        </strong>
+                        <strong style={{ color: '#6b1d14', fontSize: '1.15rem' }}>+{revealed.finalRarity} pts</strong>
                       </div>
-                      <p className="text-xs font-display font-bold uppercase text-[#7a2318]">{revealed.rankTitle}</p>
-                      <p className="text-base text-[#2c1a0e]">{revealed.matchedAnswer.fact}</p>
+                      <p style={{ fontSize: '0.85rem', fontWeight: 700, color: '#7a2318', margin: '0.2rem 0' }}>{revealed.rankTitle}</p>
+                      <p>{revealed.matchedAnswer.fact}</p>
                     </div>
                   ) : (
-                    <div className="p-4 rounded bg-[#e8c6b8] border-2 border-[#7a2318] text-[#5c160d] font-bold">
+                    <div style={{ background: '#e8c6b8', border: '2px solid #7a2318', borderRadius: '8px', padding: '1rem', marginBottom: '1rem', color: '#5c160d', fontWeight: 700 }}>
                       {revealed.userAnswer ? `"${revealed.userAnswer}" was not found on our charts.` : 'The hourglass ran out!'}
                     </div>
                   )}
-                  <div className="grid grid-cols-2 gap-2">
-                    {[...q.answers].sort((a, b) => a.rarity - b.rarity).filter((_, i) => i === 0 || i === 2 || i === 5 || i === 7).map((ans) => (
-                      <div key={ans.canonical} className="flex justify-between px-3 py-1.5 rounded bg-[#efe0be] border border-[#9c723e] text-sm">
+
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem', marginBottom: '1rem' }}>
+                    {[...q.answers].sort((a, b) => a.rarity - b.rarity).filter((_, i) => i === 0 || i === 2 || i === 4 || i === 6).map((ans) => (
+                      <div key={ans.canonical} style={{ display: 'flex', justifyContent: 'space-between', padding: '0.45rem 0.75rem', background: '#efe0be', border: '1px solid #9c723e', borderRadius: '6px', fontSize: '0.9rem' }}>
                         <span>{ans.canonical}</span>
-                        <span className="font-display font-bold text-[#6b1d14]">{ans.rarity}</span>
+                        <strong style={{ color: '#6b1d14' }}>{ans.rarity}</strong>
                       </div>
                     ))}
                   </div>
-                  <button onClick={nextPrompt} className="w-full py-3 rounded bg-[#3b2514] hover:bg-[#26170c] text-[#fbf3dc] font-display font-bold">
+
+                  <button onClick={nextPrompt} className="primary-btn" style={{ width: '100%', background: '#3b2514' }}>
                     {currentIndex + 1 < deck.length ? 'Next Leg of Voyage' : 'Open Captain’s Log'}
                   </button>
                 </div>
@@ -460,32 +662,54 @@ export default function App() {
           </div>
         )}
 
-        {view === 'summary' && (
-          <div className="max-w-2xl mx-auto rounded-lg bg-[#f7ebd2]/95 border-2 border-[#7c5028] p-6 shadow-lg space-y-6">
-            <h2 className="font-display text-3xl font-bold text-center text-[#2b1608]">Captain’s Voyage Report</h2>
-            <div className="grid grid-cols-2 gap-4 text-center">
-              <div className="p-4 rounded bg-[#ebd5a7] border border-[#8c5e32]">
-                <p className="font-display text-xs uppercase">Total Rarity</p>
-                <p className="font-display text-3xl font-bold text-[#6b1d14]">{totalScore}</p>
+
+                {view === 'summary' && (
+          <div className="parchment-card" style={{ maxWidth: '680px', margin: '0 auto' }}>
+            <h2 style={{ fontSize: '2rem', textAlign: 'center', marginBottom: '1.25rem' }}>
+              Captain’s Voyage Report
+            </h2>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', textAlign: 'center', marginBottom: '1.5rem' }}>
+              <div style={{ background: '#ebd5a7', border: '1.5px solid #8c5e32', borderRadius: '8px', padding: '1rem' }}>
+                <p className="font-display" style={{ fontSize: '0.8rem', textTransform: 'uppercase' }}>Total Rarity</p>
+                <p className="font-display" style={{ fontSize: '2.25rem', fontWeight: 900, color: '#6b1d14' }}>{totalScore}</p>
               </div>
-              <div className="p-4 rounded bg-[#ebd5a7] border border-[#8c5e32]">
-                <p className="font-display text-xs uppercase">Avg AP Rating</p>
-                <p className="font-display text-3xl font-bold text-[#3b2514]">{avgAP} / 5</p>
+              <div style={{ background: '#ebd5a7', border: '1.5px solid #8c5e32', borderRadius: '8px', padding: '1rem' }}>
+                <p className="font-display" style={{ fontSize: '0.8rem', textTransform: 'uppercase' }}>Avg AP Rating</p>
+                <p className="font-display" style={{ fontSize: '2.25rem', fontWeight: 900, color: '#3b2514' }}>{avgAP} / 5</p>
               </div>
             </div>
-            <div className="space-y-2">
+
+            <div style={{ display: 'grid', gap: '0.5rem', marginBottom: '1.5rem' }}>
               {history.map((item, i) => (
-                <div key={i} className="flex justify-between px-4 py-2 rounded bg-[#efe0be] border border-[#9c723e] text-sm">
-                  <span className="font-bold">{item.matchedAnswer ? item.matchedAnswer.canonical : 'Lost at Sea'}</span>
-                  <span className="font-display font-bold text-[#6b1d14]">AP {item.apScore} (+{item.finalRarity})</span>
+                <div
+                  key={i}
+                  style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.65rem 1rem', background: '#efe0be', border: '1px solid #9c723e', borderRadius: '6px' }}
+                >
+                  <div>
+                    <span style={{ fontWeight: 700 }}>
+                      {item.matchedAnswer ? item.matchedAnswer.canonical : 'Lost at Sea'}
+                    </span>
+                    <span style={{ display: 'block', fontSize: '0.8rem', color: '#5a3920' }}>
+                      {item.question.subject}
+                    </span>
+                  </div>
+                  <strong className="font-display" style={{ color: item.crashed ? '#7a2318' : '#2b5434' }}>
+                    {item.crashed ? '💥' : '⛵'} AP {item.apScore} (+{item.finalRarity})
+                  </strong>
                 </div>
               ))}
             </div>
-            <div className="flex gap-3">
-              <button onClick={copyShare} className="flex-1 py-3 rounded bg-[#6b1d14] text-[#fbf3dc] font-display font-bold">
+
+            <div style={{ display: 'flex', gap: '0.75rem' }}>
+              <button onClick={copyShare} className="primary-btn" style={{ flex: 1 }}>
                 {copied ? 'Copied Dispatch!' : 'Share Voyage'}
               </button>
-              <button onClick={() => startGame(mode)} className="flex-1 py-3 rounded bg-[#3b2514] text-[#fbf3dc] font-display font-bold">
+              <button
+                onClick={() => (mode === 'normal' ? setView('expedition-setup') : startGame(mode))}
+                className="primary-btn"
+                style={{ flex: 1, background: '#3b2514' }}
+              >
                 Sail Again
               </button>
             </div>
@@ -493,62 +717,84 @@ export default function App() {
         )}
 
         {view === 'logbook' && (
-          <div className="space-y-6">
-            <div className="flex justify-between items-center border-b-2 border-[#7c5028] pb-3">
-              <h1 className="font-display text-3xl font-bold text-[#2b1608]">The Scholar’s Atlas</h1>
-              <span className="font-display font-bold text-[#6b1d14]">{totalUnlocked}/{totalDiscoverable} Charted</span>
+          <div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '2px solid #7c5028', paddingBottom: '0.75rem', marginBottom: '1.25rem' }}>
+              <h1 style={{ fontSize: '2.1rem' }}>The Scholar’s Atlas</h1>
+              <strong className="font-display" style={{ color: '#6b1d14' }}>
+                {totalUnlocked}/{totalDiscoverable} Charted
+              </strong>
             </div>
-            <div className="flex flex-wrap gap-2">
+
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1.25rem' }}>
               <input
                 type="text"
                 value={logSearch}
                 onChange={(e) => setLogSearch(e.target.value)}
                 placeholder="Search AP course..."
-                className="flex-1 bg-[#fbf5e6] border border-[#7c5028] rounded px-4 py-2 text-sm"
+                style={{ flex: 1, minWidth: '220px' }}
               />
               {(['all', 'unlocked', 'locked', 'rare5'] as const).map((f) => (
                 <button
                   key={f}
                   onClick={() => setLogFilter(f)}
-                  className={`px-3 py-1.5 rounded font-display text-xs font-bold uppercase border ${
-                    logFilter === f ? 'bg-[#6b1d14] text-[#fbf3dc] border-[#42100a]' : 'bg-[#efe0be] text-[#3b1f0e] border-[#8c5e32]'
-                  }`}
+                  className={logFilter === f ? 'primary-btn' : 'secondary-btn'}
+                  style={{ textTransform: 'uppercase', fontSize: '0.8rem' }}
                 >
                   {f}
                 </button>
               ))}
             </div>
-            <div className="space-y-3">
-              {allSubjects.filter((sub) => sub.toLowerCase().includes(logSearch.toLowerCase())).map((sub) => {
-                const subQs = INITIAL_QUESTIONS.filter((item) => item.subject === sub);
-                const total = subQs.reduce((a, item) => a + item.answers.length, 0);
-                const count = subQs.reduce((a, item) => a + item.answers.filter((ans) => !!unlocked[`${item.id}::${ans.canonical}`]).length, 0);
 
-                                                                                                    
-                                 const open = expandedSub === sub;
+            <div style={{ display: 'grid', gap: '0.75rem' }}>
+              {allSubjects
+                .filter((sub) => sub.toLowerCase().includes(logSearch.toLowerCase()))
+                .map((sub) => {
+                  const subQs = INITIAL_QUESTIONS.filter((item) => item.subject === sub);
+                  const total = subQs.reduce((a, item) => a + item.answers.length, 0);
+                  const count = subQs.reduce(
+                    (a, item) =>
+                      a + item.answers.filter((ans) => !!unlocked[`${item.id}::${ans.canonical}`]).length,
+                    0
+                  );
+                  const open = expandedSub === sub;
                   return (
-                    <div key={sub} className="rounded-lg bg-[#f7ebd2]/90 border border-[#7c5028] overflow-hidden">
+                    <div key={sub} className="parchment-card" style={{ padding: 0, overflow: 'hidden' }}>
                       <button
                         onClick={() => setExpandedSub(open ? null : sub)}
-                        className="w-full px-5 py-3.5 flex justify-between items-center text-left hover:bg-[#ebd5a7]/70"
+                        style={{
+                          width: '100%',
+                          padding: '1rem 1.25rem',
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          background: 'transparent',
+                          border: 'none',
+                          cursor: 'pointer',
+                          textAlign: 'left',
+                        }}
                       >
                         <div>
-                          <p className="font-display text-[11px] uppercase text-[#7a2318]">{AP_SUBJECT_CATEGORIES[sub]}</p>
-                          <h3 className="font-display font-bold text-[#2b1608]">{sub}</h3>
+                          <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#7a2318', textTransform: 'uppercase' }}>
+                            {AP_SUBJECT_CATEGORIES[sub]}
+                          </span>
+                          <h3 style={{ fontSize: '1.15rem', color: '#2b1608' }}>{sub}</h3>
                         </div>
-                        <span className="font-display text-xs font-bold text-[#5a3920]">
+                        <span style={{ fontWeight: 700, fontSize: '0.85rem', color: '#4e311a' }}>
                           {total > 0 ? `${count}/${total}` : 'Uncharted'}
                         </span>
                       </button>
+
                       {open && (
-                        <div className="px-5 pb-5 pt-2 border-t border-[#7c5028]/40 space-y-4">
+                        <div style={{ padding: '1rem 1.25rem', borderTop: '1px solid rgba(124, 80, 40, 0.45)' }}>
                           {subQs.length === 0 ? (
-                            <p className="text-sm italic text-[#5a3920]">Add prompts for {sub} in src/questionData.ts.</p>
+                            <p style={{ fontStyle: 'italic', color: '#5a3920' }}>
+                              Add prompts for {sub} in src/questionData.ts.
+                            </p>
                           ) : (
                             subQs.map((item) => (
-                              <div key={item.id} className="space-y-2">
-                                <p className="font-bold text-[#3b1f0e]">{item.prompt}</p>
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                              <div key={item.id} style={{ marginBottom: '1rem' }}>
+                                <p style={{ fontWeight: 700, marginBottom: '0.5rem' }}>{item.prompt}</p>
+                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '0.5rem' }}>
                                   {item.answers
                                     .slice()
                                     .sort((a, b) => a.rarity - b.rarity)
@@ -556,21 +802,21 @@ export default function App() {
                                       const isUnl = !!unlocked[`${item.id}::${ans.canonical}`];
                                       if (logFilter === 'unlocked') return isUnl;
                                       if (logFilter === 'locked') return !isUnl;
-                                      if (logFilter === 'rare5') return ans.rarity >= 91;
+                                      if (logFilter === 'rare5') return ans.rarity >= 81;
                                       return true;
                                     })
                                     .map((ans) => {
                                       const isUnl = !!unlocked[`${item.id}::${ans.canonical}`];
                                       return isUnl ? (
-                                        <div key={ans.canonical} className="p-3 rounded bg-[#efe0be] border border-[#7c5028]">
-                                          <div className="flex justify-between font-display font-bold text-sm text-[#2b1608]">
+                                        <div key={ans.canonical} style={{ padding: '0.75rem', background: '#efe0be', border: '1px solid #7c5028', borderRadius: '6px' }}>
+                                          <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700 }}>
                                             <span>{ans.canonical}</span>
-                                            <span className="text-[#6b1d14]">{ans.rarity}</span>
+                                            <span style={{ color: '#6b1d14' }}>{ans.rarity}</span>
                                           </div>
-                                          <p className="text-xs text-[#4e311a] mt-1">{ans.fact}</p>
+                                          <p style={{ fontSize: '0.85rem', color: '#3b1f0e', marginTop: '0.25rem' }}>{ans.fact}</p>
                                         </div>
                                       ) : (
-                                        <div key={ans.canonical} className="p-3 rounded bg-[#e5cfa3]/60 border border-[#9c723e]/60 text-xs italic text-[#6e4c2e]">
+                                        <div key={ans.canonical} style={{ padding: '0.75rem', background: '#e3cfa2', border: '1px solid #9c723e', borderRadius: '6px', fontStyle: 'italic', color: '#5a3920', fontSize: '0.9rem' }}>
                                           Uncharted Territory — Rarity {ans.rarity}
                                         </div>
                                       );
@@ -589,10 +835,9 @@ export default function App() {
         )}
       </main>
 
-      <footer className="border-t-2 border-[#7c5028]/50 py-5 px-4 text-center text-xs text-[#4e311a]">
+      <footer>
         APillion is an unofficial student-made study game and is not affiliated with the College Board. AP® is a registered trademark of the College Board.
       </footer>
     </div>
   );
 }
-                                                                                     
