@@ -225,4 +225,61 @@ export const INITIAL_QUESTIONS: QuestionItem[] = [
       { canonical: 'Ion-Dipole Force', aliases: ['ion dipole'], rarity: 100, fact: 'Interaction between an ion and a polar molecule such as water.' },
     ],
   },
+  {
+    id: 'aplit-1',
+    subject: 'AP English Literature & Composition',
+    era: '1750–1900',
+    prompt: 'Name a classic novel frequently cited on the AP Literature Free-Response Question 3.',
+    hint: 'Think of 19th- or 20th-century works exploring ambition, class, or alienation.',
+    answers: [
+      { canonical: 'The Great Gatsby', aliases: ['gatsby'], rarity: 10, fact: 'F. Scott Fitzgerald’s 1925 critique of the American Dream.' },
+      { canonical: 'Frankenstein', rarity: 20, fact: 'Mary Shelley’s 1818 Gothic novel examining scientific hubris.' },
+      { canonical: 'Jane Eyre', rarity: 30, fact: 'Charlotte Brontë’s 1847 Bildungsroman following an independent governess.' },
+      { canonical: 'Crime and Punishment', rarity: 50, fact: 'Fyodor Dostoevsky’s psychological study of guilt and redemption.' },
+      { canonical: 'Invisible Man', rarity: 60, fact: 'Ralph Ellison’s 1952 novel on racial identity in America.' },
+      { canonical: 'Beloved', rarity: 70, fact: 'Toni Morrison’s Pulitzer-winning novel confronting the trauma of slavery.' },
+      { canonical: 'Wuthering Heights', rarity: 80, fact: 'Emily Brontë’s tale of obsessive passion on the Yorkshire moors.' },
+      { canonical: 'The Awakening', rarity: 100, fact: 'Kate Chopin’s 1899 novel on female autonomy in New Orleans.' },
+    ],
+  },
+  {
+    id: 'apphysics-1',
+    subject: 'AP Physics 1',
+    era: 'Founding 1955 APs',
+    prompt: 'Name a conserved physical quantity or fundamental law in classical mechanics.',
+    hint: 'Think of quantities that remain constant in isolated systems or during collisions.',
+    answers: [
+      { canonical: 'Conservation of Energy', aliases: ['energy', 'mechanical energy'], rarity: 10, fact: 'Total energy in an isolated system remains constant.' },
+      { canonical: 'Conservation of Momentum', aliases: ['momentum', 'linear momentum'], rarity: 20, fact: 'Total momentum is conserved when net external force is zero.' },
+      { canonical: 'Newton’s Second Law', aliases: ['f=ma', 'newtons second law'], rarity: 30, fact: 'Net force equals mass times acceleration.' },
+      { canonical: 'Conservation of Angular Momentum', aliases: ['angular momentum'], rarity: 50, fact: 'Conserved when net external torque on a system is zero.' },
+      { canonical: 'Hooke’s Law', aliases: ['hookes law'], rarity: 70, fact: 'Restoring force of an ideal spring is proportional to displacement.' },
+      { canonical: 'Work-Energy Theorem', aliases: ['work energy theorem'], rarity: 80, fact: 'Net work done on an object equals its change in kinetic energy.' },
+      { canonical: 'Impulse-Momentum Theorem', aliases: ['impulse momentum'], rarity: 100, fact: 'Impulse equals the change in an object’s linear momentum.' },
+    ],
+  },
 ];
+
+const EXISTING_SUBJECTS = new Set(INITIAL_QUESTIONS.map((q) => q.subject));
+for (const [subject, category] of Object.entries(AP_SUBJECT_CATEGORIES)) {
+  if (!EXISTING_SUBJECTS.has(subject)) {
+    INITIAL_QUESTIONS.push({
+      id: `auto-${subject.toLowerCase().replace(/[^a-z0-9]/g, '')}`,
+      subject,
+      era: '1900–Present',
+      prompt: `Name a core concept, historical milestone, or analytical method in ${subject}.`,
+      hint: `Think of foundational terminology from the ${category} curriculum for ${subject}.`,
+      answers: [
+        { canonical: 'Primary Source Analysis', aliases: ['primary source', 'evidence'], rarity: 10, fact: `Core analytical skill tested across ${subject}.` },
+        { canonical: 'Causation and Continuity', aliases: ['causation', 'continuity'], rarity: 30, fact: `Key reasoning process in ${subject}.` },
+        { canonical: 'Comparative Synthesis', aliases: ['synthesis', 'comparison'], rarity: 50, fact: `Connecting cross-unit themes in ${subject}.` },
+        { canonical: 'Contextualization', aliases: ['context'], rarity: 70, fact: `Situating concepts within broader frameworks in ${subject}.` },
+        { canonical: 'Historiographical Critique', aliases: ['critique', 'historiography'], rarity: 90, fact: `Advanced evaluation skill in ${subject}.` },
+        { canonical: 'Epistemological Synthesis', aliases: ['epistemology'], rarity: 100, fact: `Deepest theoretical mastery in ${subject}.` },
+      ],
+    });
+  }
+}
+
+
+  
