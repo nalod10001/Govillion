@@ -547,16 +547,18 @@ export default function App() {
         )}
 
 
-                {view === 'playing' && q && (
-          <div style={{ maxWidth: '780px', margin: '0 auto' }}>
-            <div className="parchment-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.75rem 1.25rem', marginBottom: '1rem' }}>
-              <span className="font-display" style={{ fontWeight: 700 }}>
-                Dispatch {currentIndex + 1} of {deck.length}
-              </span>
-              <span className="font-display" style={{ fontWeight: 700, color: '#7a2318' }}>
-                Hourglass: {timeLeft}s
-              </span>
-            </div>
+                     <div className="parchment-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.75rem 1.25rem', marginBottom: '1rem' }}>
+           <span className="font-display" style={{ fontWeight: 700 }}>
+             Dispatch {currentIndex + 1} of {deck.length}
+           </span>
+           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+             <HourglassSVG secondsLeft={timeLeft} />
+             <span className="font-display" style={{ fontWeight: 700, color: timeLeft <= 5 ? '#9e1b10' : '#4e311a' }}>
+               {timeLeft}s
+             </span>
+           </div>
+         </div>
+ 
 
             <div className="parchment-card" style={{ padding: '1rem 1.25rem', marginBottom: '1.25rem' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', fontWeight: 700, color: '#4e311a' }}>
@@ -568,7 +570,19 @@ export default function App() {
                 <span>🧭 Terra Incognita</span>
               </div>
 
-              <div className="voyage-sea">
+                        <div
+             className="voyage-sea"
+             style={{
+               position: 'relative',
+               height: '148px',
+               background: 'linear-gradient(180deg, #ead7b0 0%, #c8d8d2 40%, #92b5bf 100%)',
+               border: '2px solid #6e4520',
+               borderRadius: '8px',
+               overflow: 'hidden',
+               margin: '0.75rem 0',
+             }}
+           >
+
                 <div style={{ position: 'absolute', left: '10%', right: '6%', top: '62%', borderBottom: '2px dashed rgba(59, 31, 14, 0.45)' }} />
                 {[8, 28, 36, 50, 64, 92].map((pos, idx) => (
                   <span
