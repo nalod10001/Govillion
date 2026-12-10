@@ -1,10 +1,10 @@
-export type APCategory = 'STEM' | 'History & Social Sciences' | 'English & Languages' | 'Arts';
+export type APCategory = 'STEM' | 'History & Social Sciences' | 'English & Languages' | 'Arts' | 'AP Capstone';
 export type EraTag = 'Pre-1750' | '1750–1900' | '1900–Present' | 'Founding 1955 APs';
 
 export interface AnswerOption {
   canonical: string;
   aliases?: string[];
-  rarity: number; // Clean multiples of 10: 10 (common) to 100 (deep cut)
+  rarity: number;
   fact: string;
 }
 
@@ -18,6 +18,8 @@ export interface QuestionItem {
 }
 
 export const AP_SUBJECT_CATEGORIES: Record<string, APCategory> = {
+  'AP Seminar': 'AP Capstone',
+  'AP Research': 'AP Capstone',
   'AP Biology': 'STEM',
   'AP Calculus AB': 'STEM',
   'AP Calculus BC': 'STEM',
@@ -58,7 +60,71 @@ export const AP_SUBJECT_CATEGORIES: Record<string, APCategory> = {
   'AP Music Theory': 'Arts',
 };
 
-export const INITIAL_QUESTIONS: QuestionItem[] = [
+export const REGION_AP_CATALOGS: Record<string, { label: string; courses: string[] }> = {
+  'john-adams-in': {
+    label: 'Indiana — John Adams High School (South Bend, IN)',
+    courses: [
+      'AP Seminar',
+      'AP Research',
+      'AP United States Government & Politics',
+      'AP Microeconomics',
+      'AP Macroeconomics',
+      'AP United States History',
+      'AP World History: Modern',
+      'AP Psychology',
+      'AP English Language & Composition',
+      'AP English Literature & Composition',
+      'AP Calculus AB',
+      'AP Calculus BC',
+      'AP Precalculus',
+      'AP Statistics',
+      'AP Biology',
+      'AP Chemistry',
+      'AP Environmental Science',
+      'AP Physics 1',
+      'AP Physics C: Mechanics',
+      'AP Computer Science A',
+      'AP Computer Science Principles',
+      'AP Spanish Language & Culture',
+      'AP French Language & Culture',
+      'AP German Language & Culture',
+      'AP Art History',
+      'AP Music Theory',
+    ],
+  },
+  'midwest-in': {
+    label: 'Indiana / Midwest Public High Schools (Core 40 Honors)',
+    courses: [
+      'AP Seminar',
+      'AP Research',
+      'AP United States Government & Politics',
+      'AP Microeconomics',
+      'AP Macroeconomics',
+      'AP United States History',
+      'AP World History: Modern',
+      'AP European History',
+      'AP Human Geography',
+      'AP Psychology',
+      'AP English Language & Composition',
+      'AP English Literature & Composition',
+      'AP Calculus AB',
+      'AP Calculus BC',
+      'AP Statistics',
+      'AP Biology',
+      'AP Chemistry',
+      'AP Environmental Science',
+      'AP Physics 1',
+      'AP Computer Science Principles',
+      'AP Spanish Language & Culture',
+    ],
+  },
+  'all-40': {
+    label: 'All Regions — Full 40 College Board AP Catalog',
+    courses: Object.keys(AP_SUBJECT_CATEGORIES),
+  },
+};
+
+eport const INITIAL_QUESTIONS: QuestionItem[] = [
   {
     id: 'apush-1',
     subject: 'AP United States History',
@@ -243,6 +309,58 @@ export const INITIAL_QUESTIONS: QuestionItem[] = [
     ],
   },
   {
+      {
+    id: 'apseminar-1',
+    subject: 'AP Seminar',
+    era: '1900–Present',
+    prompt: 'Name a lens or component of the AP Seminar QUEST framework / rubric.',
+    hint: 'Think of the perspectives used to analyze complex real-world issues (e.g., economic, ethical) or the QUEST steps.',
+    answers: [
+      { canonical: 'Ethical Lens', aliases: ['ethical', 'ethics'], rarity: 10, fact: 'Examines moral values, duties, and fairness surrounding an issue.' },
+      { canonical: 'Economic Lens', aliases: ['economic', 'economics'], rarity: 20, fact: 'Analyzes financial costs, incentives, markets, and resource allocation.' },
+      { canonical: 'Scientific Lens', aliases: ['scientific', 'science'], rarity: 30, fact: 'Evaluates empirical evidence, data, and technological impacts.' },
+      { canonical: 'Cultural and Social Lens', aliases: ['cultural', 'social', 'cultural lens', 'social lens'], rarity: 40, fact: 'Considers community norms, identity, traditions, and social structures.' },
+      { canonical: 'Political and Historical Lens', aliases: ['political', 'historical', 'political lens', 'historical lens'], rarity: 50, fact: 'Examines governance, policy, laws, and historical precedent.' },
+      { canonical: 'Environmental Lens', aliases: ['environmental', 'environment'], rarity: 60, fact: 'Assesses ecological sustainability and human impact on ecosystems.' },
+      { canonical: 'Individual Research Report', aliases: ['irr'], rarity: 80, fact: '1,200-word individual paper written during Performance Task 1.' },
+      { canonical: 'Individual Written Argument', aliases: ['iwa'], rarity: 90, fact: '2,000-word research-based argument driven by stimulus materials in Task 2.' },
+      { canonical: 'Team Multimedia Presentation', aliases: ['tmp'], rarity: 100, fact: '8–10 minute collaborative defense of a team solution in Task 1.' },
+    ],
+  },
+  {
+    id: 'apmicro-1',
+    subject: 'AP Microeconomics',
+    era: '1900–Present',
+    prompt: 'Name a market structure or cost curve studied in AP Microeconomics.',
+    hint: 'Think of competitive structures ranging from many identical firms to a single seller, or ATC/MC curves.',
+    answers: [
+      { canonical: 'Perfect Competition', aliases: ['perfectly competitive'], rarity: 10, fact: 'Many firms selling identical products as price takers (P = MR = MC).' },
+      { canonical: 'Monopoly', aliases: ['pure monopoly'], rarity: 20, fact: 'Single seller with high barriers to entry producing where MR = MC.' },
+      { canonical: 'Oligopoly', rarity: 30, fact: 'Market dominated by a few interdependent firms analyzed via game theory.' },
+      { canonical: 'Monopolistic Competition', rarity: 40, fact: 'Many firms selling differentiated products with free entry and exit.' },
+      { canonical: 'Marginal Cost', aliases: ['mc'], rarity: 50, fact: 'Additional cost of producing one more unit of output; intersects ATC at its minimum.' },
+      { canonical: 'Deadweight Loss', aliases: ['dwl'], rarity: 70, fact: 'Loss of total surplus caused by market inefficiency, taxes, or price controls.' },
+      { canonical: 'Monopsony', rarity: 90, fact: 'Market structure with a single buyer of a factor of production, such as labor.' },
+      { canonical: 'Nash Equilibrium', rarity: 100, fact: 'Game theory outcome where no player can improve their payoff by unilaterally changing strategy.' },
+    ],
+  },
+  {
+    id: 'apmacro-1',
+    subject: 'AP Macroeconomics',
+    era: '1900–Present',
+    prompt: 'Name a macroeconomic indicator or monetary/fiscal policy tool.',
+    hint: 'Think of measures of national output, inflation, or tools used by the Federal Reserve.',
+    answers: [
+      { canonical: 'Gross Domestic Product', aliases: ['gdp', 'real gdp'], rarity: 10, fact: 'Total market value of all final goods and services produced within a country.' },
+      { canonical: 'Consumer Price Index', aliases: ['cpi'], rarity: 20, fact: 'Measures changes in the price level of a fixed market basket of consumer goods.' },
+      { canonical: 'Open Market Operations', aliases: ['omo', 'buying bonds', 'selling bonds'], rarity: 40, fact: 'Federal Reserve buying or selling government securities to adjust the money supply.' },
+      { canonical: 'Reserve Requirement', aliases: ['required reserve ratio', 'rrr'], rarity: 60, fact: 'Fraction of deposits banks must hold in reserve rather than loan out.' },
+      { canonical: 'Discount Rate', rarity: 70, fact: 'Interest rate the Federal Reserve charges commercial banks for short-term loans.' },
+      { canonical: 'Phillips Curve', rarity: 80, fact: 'Illustrates the short-run inverse trade-off between inflation and unemployment.' },
+      { canonical: 'Crowding Out', aliases: ['crowding out effect'], rarity: 90, fact: 'Reduction in private investment caused by higher interest rates from deficit spending.' },
+      { canonical: 'Velocity of Money', rarity: 100, fact: 'Average number of times a dollar is spent per year (M × V = P × Y).' },
+    ],
+  },
     id: 'apphysics-1',
     subject: 'AP Physics 1',
     era: 'Founding 1955 APs',
