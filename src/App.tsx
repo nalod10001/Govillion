@@ -209,7 +209,7 @@ export default function App() {
         <div className="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
           <button onClick={() => setView('home')} className="flex items-center gap-2.5">
             <span className="w-9 h-9 rounded-xl bg-amber-400 flex items-center justify-center text-slate-950 font-black">AP</span>
-            <span className="font-extrabold text-xl text-amber-300">APillion</span>
+            <span className="font-extrabold text-xl text-amber-300">illion</span>
           </button>
           <nav className="flex items-center gap-2">
             <button
