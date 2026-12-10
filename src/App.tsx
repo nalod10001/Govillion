@@ -704,14 +704,14 @@ export default function App() {
                     ))}
                   </div>
 
-                  <button onClick={nextPrompt} className="primary-btn" style={{ width: '100%', background: '#3b2514' }}>
+                                  <button onClick={nextPrompt} className="primary-btn" style={{ width: '100%', background: '#3b2514' }}>
                     {currentIndex + 1 < deck.length ? 'Next Leg of Voyage' : 'Open Captain’s Log'}
                   </button>
                 </div>
-                )}
-              </div>
-             </div>
-           )}
+              )}
+            </div>
+          </div>
+        )}
 
 
 
