@@ -309,7 +309,6 @@ export const INITIAL_QUESTIONS: QuestionItem[] = [
     ],
   },
   {
-      {
     id: 'apseminar-1',
     subject: 'AP Seminar',
     era: '1900–Present',
