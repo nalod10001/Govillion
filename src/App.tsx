@@ -1022,27 +1022,27 @@ export default function App() {
         )}
       </main>
 
-      <footer>
+           <footer>
         APillion is an unofficial student-made study game and is not affiliated with the College Board. AP® is a registered trademark of the College Board.
-      <footer>]
-         <div
-     style={{
-       position: 'fixed',
-       bottom: '14px',
-       right: '16px',
-       background: '#0d222e',
-       border: '1px solid #356c87',
-       color: '#7cd0ec',
-       padding: '6px 14px',
-       borderRadius: '999px',
-       fontSize: '0.8rem',
-       fontWeight: 600,
-       boxShadow: '0 4px 14px rgba(0, 0, 0, 0.35)',
-       zIndex: 50,
-     }}
-   >
-     Website Idea by Scarlet
-   </div>
+      </footer>
+      <div
+        style={{
+          position: 'fixed',
+          bottom: '14px',
+          right: '16px',
+          background: '#0d222e',
+          border: '1px solid #356c87',
+          color: '#7cd0ec',
+          padding: '6px 14px',
+          borderRadius: '999px',
+          fontSize: '0.8rem',
+          fontWeight: 600,
+          boxShadow: '0 4px 14px rgba(0, 0, 0, 0.35)',
+          zIndex: 50,
+        }}
+      >
+        Website Idea by Scarlet
+      </div>
     </div>
   );
 }
