@@ -3,10 +3,35 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>APillion — AP Knowledge Rarity Game</title>
+    <title>APillion — Voyage of Knowledge</title>
     <script src="https://tailwindcss.com"></script>
+    <link rel="preconnect" href="https://googleapis.com" />
+    <link rel="preconnect" href="https://gstatic.com" crossorigin />
+    <link
+      href="https://googleapis.com"
+      rel="stylesheet"
+    />
+    <style>
+      body {
+        font-family: 'Crimson Text', Georgia, serif;
+        background-color: #2b1d12;
+      }
+      .font-display {
+        font-family: 'Cinzel', Georgia, serif;
+      }
+      .parchment-bg {
+        background: radial-gradient(circle at 50% 45%, #fbf3dc 0%, #eed8ae 58%, #d4b075 88%, #9c723e 100%);
+      }
+      @keyframes bobbing {
+        0%, 100% { transform: translateY(0px) rotate(-2deg); }
+        50% { transform: translateY(-4px) rotate(3deg); }
+      }
+      .ship-bob {
+        animation: bobbing 2.2s ease-in-out infinite;
+      }
+    </style>
   </head>
-  <body class="bg-[#070b14] text-slate-100 antialiased">
+  <body class="text-[#2c1a0e] antialiased">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
