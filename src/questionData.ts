@@ -360,6 +360,7 @@ export const INITIAL_QUESTIONS: QuestionItem[] = [
       { canonical: 'Velocity of Money', rarity: 100, fact: 'Average number of times a dollar is spent per year (M × V = P × Y).' },
     ],
   },
+  {
     id: 'apphysics-1',
     subject: 'AP Physics 1',
     era: 'Founding 1955 APs',
