@@ -56,32 +56,24 @@ function editDistance(a: string, b: string): number {
 function TallShipSVG() {
   return (
     <svg width="86" height="76" viewBox="0 0 160 140" fill="none" xmlns="http://w3.org">
-      {/* Hull & Bowsprit */}
       <path d="M22 95 L132 92 L152 78 L134 96 L120 112 C90 116, 48 116, 28 110 L18 96 Z" fill="#3b2210" stroke="#1f1006" strokeWidth="2.5" />
       <path d="M26 101 L126 99" stroke="#d4b075" strokeWidth="1.5" strokeDasharray="4 3" />
       <line x1="132" y1="92" x2="156" y2="75" stroke="#1f1006" strokeWidth="2.5" />
-      {/* 3 Masts */}
       <line x1="48" y1="28" x2="48" y2="95" stroke="#1f1006" strokeWidth="2.5" />
       <line x1="82" y1="14" x2="82" y2="94" stroke="#1f1006" strokeWidth="3" />
       <line x1="112" y1="30" x2="112" y2="93" stroke="#1f1006" strokeWidth="2.5" />
-      {/* Rigging lines */}
       <line x1="22" y1="95" x2="48" y2="28" stroke="#4a2c16" strokeWidth="1" />
       <line x1="48" y1="28" x2="82" y2="14" stroke="#4a2c16" strokeWidth="1" />
       <line x1="82" y1="14" x2="112" y2="30" stroke="#4a2c16" strokeWidth="1" />
       <line x1="112" y1="30" x2="154" y2="76" stroke="#4a2c16" strokeWidth="1" />
-      {/* Mizzen Sails */}
       <path d="M48 32 Q64 43 48 56 Q36 44 48 32 Z" fill="#fcf6e6" stroke="#2b180a" strokeWidth="1.8" />
       <path d="M48 58 Q66 70 48 84 Q34 71 48 58 Z" fill="#f3e3c2" stroke="#2b180a" strokeWidth="1.8" />
-      {/* Main Sails */}
       <path d="M82 18 Q104 33 82 50 Q66 34 82 18 Z" fill="#fcf6e6" stroke="#2b180a" strokeWidth="2" />
       <path d="M82 52 Q106 68 82 86 Q64 69 82 52 Z" fill="#f3e3c2" stroke="#2b180a" strokeWidth="2" />
-      {/* Fore Sails & Jib */}
       <path d="M112 34 Q130 46 112 60 Q100 47 112 34 Z" fill="#fcf6e6" stroke="#2b180a" strokeWidth="1.8" />
       <path d="M112 62 Q132 74 112 87 Q98 74 112 62 Z" fill="#f3e3c2" stroke="#2b180a" strokeWidth="1.8" />
       <path d="M116 36 L148 76 L116 74 Z" fill="#fcf6e6" stroke="#2b180a" strokeWidth="1.5" />
-      {/* Crimson Pennant */}
       <path d="M82 14 L64 18 L82 22 Z" fill="#6b1d14" />
-      {/* Ink Waves */}
       <path d="M12 118 Q32 113 52 118 T92 118 T136 118" stroke="#2b4c5e" strokeWidth="2" fill="none" />
     </svg>
   );
@@ -96,17 +88,12 @@ function HourglassSVG({ secondsLeft, totalSeconds = 25 }: { secondsLeft: number;
       <rect x="4" y="2" width="24" height="3.5" rx="1.5" fill="#5c3a1e" />
       <rect x="4" y="34.5" width="24" height="3.5" rx="1.5" fill="#5c3a1e" />
       <path d="M7 5.5 L25 5.5 L18 20 L25 34.5 L7 34.5 L14 20 Z" fill="#fffdf7" stroke="#5c3a1e" strokeWidth="2" />
-      {pct > 0 && (
-        <rect x="9" y={19 - topHeight} width="14" height={topHeight} fill="#c88a32" />
-      )}
-      {pct > 0 && pct < 1 && (
-        <line x1="16" y1="20" x2="16" y2="34" stroke="#c88a32" strokeWidth="1.5" strokeDasharray="2 2" />
-      )}
+      {pct > 0 && <rect x="9" y={19 - topHeight} width="14" height={topHeight} fill="#c88a32" />}
+      {pct > 0 && pct < 1 && <line x1="16" y1="20" x2="16" y2="34" stroke="#c88a32" strokeWidth="1.5" strokeDasharray="2 2" />}
       <rect x="8" y={34 - bottomHeight} width="16" height={bottomHeight} fill="#c88a32" />
     </svg>
   );
 }
-
 
 
 export default function App() {
@@ -367,16 +354,10 @@ export default function App() {
             <span>🧭 APillion</span>
           </button>
           <nav>
-            <button
-              onClick={() => setView('home')}
-              className={view !== 'logbook' ? 'active-nav' : ''}
-            >
+            <button onClick={() => setView('home')} className={view !== 'logbook' ? 'active-nav' : ''}>
               Voyage
             </button>
-            <button
-              onClick={() => setView('logbook')}
-              className={view === 'logbook' ? 'active-nav' : ''}
-            >
+            <button onClick={() => setView('logbook')} className={view === 'logbook' ? 'active-nav' : ''}>
               Atlas ({totalUnlocked}/{totalDiscoverable})
             </button>
           </nav>
@@ -402,11 +383,7 @@ export default function App() {
                 <p style={{ marginTop: '0.5rem', color: '#5a3920' }}>
                   Select how many AP classes you take, choose your exact courses, and sail a custom 7-question voyage.
                 </p>
-                <button
-                  onClick={() => setView('expedition-setup')}
-                  className="primary-btn"
-                  style={{ width: '100%', marginTop: '1.25rem' }}
-                >
+                <button onClick={() => setView('expedition-setup')} className="primary-btn" style={{ width: '100%', marginTop: '1.25rem' }}>
                   Configure Grand Expedition
                 </button>
               </div>
@@ -421,11 +398,7 @@ export default function App() {
                 <p style={{ marginTop: '0.5rem', color: '#5a3920' }}>
                   A new 7-question voyage generated automatically every day for all scholars.
                 </p>
-                <button
-                  onClick={() => startGame('daily')}
-                  className="primary-btn"
-                  style={{ width: '100%', marginTop: '1.25rem', background: '#8c5819' }}
-                >
+                <button onClick={() => startGame('daily')} className="primary-btn" style={{ width: '100%', marginTop: '1.25rem', background: '#8c5819' }}>
                   Board Daily Ship
                 </button>
               </div>
@@ -446,42 +419,27 @@ export default function App() {
                     <option value="English & Languages">English & Languages</option>
                     <option value="Arts">Arts</option>
                   </select>
-                  <select
-                    value={selectedSubject}
-                    onChange={(e) => setSelectedSubject(e.target.value)}
-                  >
+                  <select value={selectedSubject} onChange={(e) => setSelectedSubject(e.target.value)}>
                     <option value="ALL">Any AP Course</option>
                     {Array.from(new Set(INITIAL_QUESTIONS.map((item) => item.subject))).map((sub) => (
                       <option key={sub} value={sub}>{sub}</option>
                     ))}
                   </select>
                 </div>
-                <button
-                  onClick={() => startGame('subject')}
-                  className="primary-btn"
-                  style={{ width: '100%', marginTop: '1rem', background: '#3b2514' }}
-                >
+                <button onClick={() => startGame('subject')} className="primary-btn" style={{ width: '100%', marginTop: '1rem', background: '#3b2514' }}>
                   Chart Course
                 </button>
               </div>
 
               <div className="parchment-card">
                 <h2>Chronological Era</h2>
-                <select
-                  value={selectedEra}
-                  onChange={(e) => setSelectedEra(e.target.value as EraTag)}
-                  style={{ width: '100%', marginTop: '0.75rem' }}
-                >
+                <select value={selectedEra} onChange={(e) => setSelectedEra(e.target.value as EraTag)} style={{ width: '100%', marginTop: '0.75rem' }}>
                   <option value="Pre-1750">Pre-1750</option>
                   <option value="1750–1900">1750–1900</option>
                   <option value="1900–Present">1900–Present</option>
                   <option value="Founding 1955 APs">1955 Founding APs</option>
                 </select>
-                <button
-                  onClick={() => startGame('era')}
-                  className="primary-btn"
-                  style={{ width: '100%', marginTop: '1rem', background: '#3b2514' }}
-                >
+                <button onClick={() => startGame('era')} className="primary-btn" style={{ width: '100%', marginTop: '1rem', background: '#3b2514' }}>
                   Sail Through Time
                 </button>
               </div>
@@ -495,7 +453,6 @@ export default function App() {
             <p style={{ color: '#5a3920', marginBottom: '1.25rem' }}>
               Set how many AP courses you are taking, then pick each class below to customize your 7-prompt voyage.
             </p>
-
             <div style={{ marginBottom: '1.25rem' }}>
               <label style={{ display: 'block', fontWeight: 700, marginBottom: '0.35rem' }}>
                 How many AP classes do you have? (1–10)
@@ -509,7 +466,6 @@ export default function App() {
                 style={{ width: '110px', fontWeight: 700 }}
               />
             </div>
-
             <div style={{ display: 'grid', gap: '0.65rem', marginBottom: '1.5rem' }}>
               {Array.from({ length: apCount }).map((_, idx) => (
                 <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
@@ -530,16 +486,9 @@ export default function App() {
                 </div>
               ))}
             </div>
-
             <div style={{ display: 'flex', gap: '0.75rem' }}>
-              <button onClick={() => setView('home')} className="secondary-btn">
-                Back
-              </button>
-              <button
-                onClick={() => startGame('normal', myAPClasses)}
-                className="primary-btn"
-                style={{ flex: 1 }}
-              >
+              <button onClick={() => setView('home')} className="secondary-btn">Back</button>
+              <button onClick={() => startGame('normal', myAPClasses)} className="primary-btn" style={{ flex: 1 }}>
                 Set Sail With Selected Classes (7 Prompts)
               </button>
             </div>
@@ -547,18 +496,19 @@ export default function App() {
         )}
 
 
-                     <div className="parchment-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.75rem 1.25rem', marginBottom: '1rem' }}>
-           <span className="font-display" style={{ fontWeight: 700 }}>
-             Dispatch {currentIndex + 1} of {deck.length}
-           </span>
-           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-             <HourglassSVG secondsLeft={timeLeft} />
-             <span className="font-display" style={{ fontWeight: 700, color: timeLeft <= 5 ? '#9e1b10' : '#4e311a' }}>
-               {timeLeft}s
-             </span>
-           </div>
-         </div>
- 
+                {view === 'playing' && q && (
+          <div style={{ maxWidth: '780px', margin: '0 auto' }}>
+            <div className="parchment-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.75rem 1.25rem', marginBottom: '1rem' }}>
+              <span className="font-display" style={{ fontWeight: 700 }}>
+                Dispatch {currentIndex + 1} of {deck.length}
+              </span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <HourglassSVG secondsLeft={timeLeft} />
+                <span className="font-display" style={{ fontWeight: 700, color: timeLeft <= 5 ? '#9e1b10' : '#4e311a' }}>
+                  {timeLeft}s
+                </span>
+              </div>
+            </div>
 
             <div className="parchment-card" style={{ padding: '1rem 1.25rem', marginBottom: '1.25rem' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', fontWeight: 700, color: '#4e311a' }}>
@@ -570,19 +520,18 @@ export default function App() {
                 <span>🧭 Terra Incognita</span>
               </div>
 
-                        <div
-             className="voyage-sea"
-             style={{
-               position: 'relative',
-               height: '148px',
-               background: 'linear-gradient(180deg, #ead7b0 0%, #c8d8d2 40%, #92b5bf 100%)',
-               border: '2px solid #6e4520',
-               borderRadius: '8px',
-               overflow: 'hidden',
-               margin: '0.75rem 0',
-             }}
-           >
-
+              <div
+                className="voyage-sea"
+                style={{
+                  position: 'relative',
+                  height: '148px',
+                  background: 'linear-gradient(180deg, #ead7b0 0%, #c8d8d2 40%, #92b5bf 100%)',
+                  border: '2px solid #6e4520',
+                  borderRadius: '8px',
+                  overflow: 'hidden',
+                  margin: '0.75rem 0',
+                }}
+              >
                 <div style={{ position: 'absolute', left: '10%', right: '6%', top: '62%', borderBottom: '2px dashed rgba(59, 31, 14, 0.45)' }} />
                 {[8, 28, 36, 50, 64, 92].map((pos, idx) => (
                   <span
@@ -655,9 +604,7 @@ export default function App() {
                       placeholder="Inscribe your answer to launch the ship..."
                       style={{ flex: 1 }}
                     />
-                    <button type="submit" className="primary-btn">
-                      Launch
-                    </button>
+                    <button type="submit" className="primary-btn">Launch</button>
                   </form>
                   <div style={{ marginTop: '0.75rem' }}>
                     {!hintOpen ? (
@@ -704,7 +651,7 @@ export default function App() {
                     ))}
                   </div>
 
-                                  <button onClick={nextPrompt} className="primary-btn" style={{ width: '100%', background: '#3b2514' }}>
+                  <button onClick={nextPrompt} className="primary-btn" style={{ width: '100%', background: '#3b2514' }}>
                     {currentIndex + 1 < deck.length ? 'Next Leg of Voyage' : 'Open Captain’s Log'}
                   </button>
                 </div>
@@ -714,8 +661,7 @@ export default function App() {
         )}
 
 
-
-                {view === 'summary' && (
+               {view === 'summary' && (
           <div className="parchment-card" style={{ maxWidth: '680px', margin: '0 auto' }}>
             <h2 style={{ fontSize: '2rem', textAlign: 'center', marginBottom: '1.25rem' }}>
               Captain’s Voyage Report
@@ -893,3 +839,5 @@ export default function App() {
     </div>
   );
 }
+
+
